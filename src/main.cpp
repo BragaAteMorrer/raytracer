@@ -13,7 +13,7 @@
 int main() {
     try {
         const Camera camera(Vector(0, 0, -1), Vector(0, 0, 0), 2);
-        Scene scene(Vector(-1, 1, -1));
+        Scene scene(Light(Vector(-10, 10, -10), Colour(1, 1, 1)));
         scene.add(std::make_unique<Sphere>(
             Vector(0, 0, 9), 5, std::make_shared<LambertShader>(Colour(1, 0, 0))));
         scene.add(std::make_unique<Plane>(

@@ -4,13 +4,8 @@
 #include <stdexcept>
 #include <utility>
 
-Scene::Scene(const Vector& toLight) : _toLight(toLight) {
-    const double length = toLight.length();
-    if (!std::isfinite(length) || length == 0.0) {
-        throw std::invalid_argument("Light direction must have positive finite length");
-    }
-    _toLight = (1.0 / length) * toLight;
-}
+Scene::Scene(const Light& light)
+    : _light(light) {}
 
 void Scene::add(std::unique_ptr<Shape> shape) {
     if (!shape) {

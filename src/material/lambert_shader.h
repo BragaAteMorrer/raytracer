@@ -7,8 +7,8 @@ public:
     explicit LambertShader(const Colour& colour);
 
     Colour shade(
-        const Vector& normal,
-        const Vector& toLight
+        const Hit& hit,
+        const Light& light
     ) const override;
 
 private:

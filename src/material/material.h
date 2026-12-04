@@ -4,13 +4,16 @@
 #include "colour/colour.h"
 #include "math/vector.h"
 
+struct Hit;
+class Light;
+
 class Material {
 public:
     virtual ~Material() = default;
 
     virtual Colour shade(
-        const Vector& normal,
-        const Vector& toLight
+        const Hit& hit,
+        const Light& light
     ) const = 0;
 };
 

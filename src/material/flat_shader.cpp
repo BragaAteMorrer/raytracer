@@ -4,8 +4,8 @@ FlatShader::FlatShader(const Colour& colour)
     : _colour(colour) {}
 
 Colour FlatShader::shade(
-    const Vector&,
-    const Vector&
+    const Hit&,
+    const Light&
 ) const {
     return _colour;
 }

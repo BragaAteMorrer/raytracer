@@ -43,7 +43,7 @@ int main() {
         check(!plane.hit(Ray(Vector(0,1,0),Vector(0,0,1))),"Parallel plane hit");
         const auto floor = plane.hit(Ray(Vector(0,1,0),Vector(0,-1,0)));
         check(floor.has_value(),"Plane hit missing"); near(floor->t,1);
-        Scene scene(Vector(0,0,-1));
+        Scene scene(Light(Vector(0,0,-1), Colour(1,1,1)));
         scene.add(std::make_unique<Sphere>(Vector(0,0,6),5,red));
         Camera camera(Vector(0,0,-1),Vector(0,0,0),5);
         near(camera.rayThroughPixel(0,2,5,3).direction().z(),1);
