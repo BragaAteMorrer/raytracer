@@ -3,6 +3,8 @@
 ## Context
 Build targets and tests need a common configuration.
 
+Hand-written compiler scripts or Meson are alternatives.
+
 ## Decision
 Use CMake for target configuration and CTest for test execution.
 
@@ -10,4 +12,4 @@ Use CMake for target configuration and CTest for test execution.
 Proposed — student review required.
 
 ## Consequences
-Hand-written compiler scripts or Meson are alternatives. CMake has its own language and configuration learning curve.
+CMake has its own language and configuration learning curve.

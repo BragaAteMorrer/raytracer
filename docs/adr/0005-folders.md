@@ -3,6 +3,8 @@
 ## Context
 Math, geometry and output have different responsibilities.
 
+A flat directory is an alternative for small projects.
+
 ## Decision
 Use concept folders with separate headers and implementations.
 
@@ -10,4 +12,4 @@ Use concept folders with separate headers and implementations.
 Proposed — student review required.
 
 ## Consequences
-A flat directory is simpler initially but becomes harder to navigate.
+Concept folders require more explicit build configuration.

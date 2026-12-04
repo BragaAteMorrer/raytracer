@@ -3,6 +3,8 @@
 ## Context
 A cross-platform build requires consistent compiler and dependencies.
 
+Native per-platform installation is an alternative.
+
 ## Decision
 Use an Ubuntu C++ Dev Container.
 
@@ -10,4 +12,4 @@ Use an Ubuntu C++ Dev Container.
 Proposed — student review required.
 
 ## Consequences
-Native per-platform installation is possible. Containers require Docker and initial image downloads.
+Containers require Docker and initial image downloads.
