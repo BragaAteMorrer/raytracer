@@ -163,3 +163,20 @@ TEST_CASE("Shapes reject null materials") {
         Vector(0, -1, 0), Vector(0, 1, 0), nullptr
     ));
 }
+
+#include "light/light.h"
+
+TEST_CASE("Point light stores its position and colour") {
+    const Light light(
+        Vector(1, 2, 3),
+        Colour(1, 0.5, 0.25)
+    );
+
+    CHECK(light.position().x() == 1);
+    CHECK(light.position().y() == 2);
+    CHECK(light.position().z() == 3);
+
+    CHECK(light.colour().r() == 1);
+    CHECK(light.colour().g() == 0.5);
+    CHECK(light.colour().b() == 0.25);
+}

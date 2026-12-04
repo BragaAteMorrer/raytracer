@@ -7,6 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(PNG REQUIRED)
 find_package(JPEG REQUIRED)
 add_library(raytracer_core
+    src/light/light.cpp
     src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp
     src/image/image.cpp src/material/flat_shader.cpp src/material/lambert_shader.cpp src/scene/scene.cpp
     src/render/camera.cpp src/render/trace.cpp src/output/png_saver.cpp src/output/jpeg_saver.cpp)
