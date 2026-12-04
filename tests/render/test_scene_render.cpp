@@ -1,3 +1,6 @@
+#include "light/light.h"
+#include <cmath>
+#include "material/lambert_shader.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
@@ -11,7 +14,7 @@
 using Catch::Matchers::WithinAbs;
 
 namespace {
-const Material red(Colour(1, 0, 0));
+const auto red = std::make_shared<LambertShader>(Colour(1, 0, 0));
 const Vector forward(0, 0, 1);
 const Vector origin(0, 0, 0);
 
@@ -64,7 +67,7 @@ TEST_CASE("Plane handles forward, parallel and backward rays") {
 
 TEST_CASE("Scene selects the nearest shape in either insertion order") {
     for (const bool sphereFirst : {false, true}) {
-        Scene scene(Vector(0, 3, -4));
+        Scene scene(Light(Vector(0, 3, -4), Colour(1, 1, 1)));
         auto sphere = std::make_unique<Sphere>(Vector(0, 0, 5), 1, red);
         auto plane = std::make_unique<Plane>(Vector(0, 0, 9), Vector(0, 0, -1), red);
         if (sphereFirst) {
@@ -77,19 +80,20 @@ TEST_CASE("Scene selects the nearest shape in either insertion order") {
         const auto hit = scene.nearestHit(Ray(origin, forward));
         REQUIRE(hit);
         requireNear(hit->t, 4);
-        requireNear(scene.toLight().z(), -0.8);
+        requireNear(scene.light().position().z(), -4);
     }
 }
 
 TEST_CASE("Lambert shading scales every channel and clamps negative light") {
-    const Material orange(Colour(1, 0.5, 0.25));
-    const Vector normal(0, 0, -1);
-    const Colour lit = orange.shade(normal, Vector(0.6, 0, -0.8));
+    const LambertShader orange(Colour(1, 0.5, 0.25));
+    const Hit hit{1, origin, Vector(0, 0, -1), nullptr};
+    const Colour lit = orange.shade(hit,
+        Light(Vector(0.6, 0, -0.8), Colour(1, 1, 1)));
     requireNear(lit.r(), 0.8);
     requireNear(lit.g(), 0.4);
     requireNear(lit.b(), 0.2);
-    requireNear(orange.shade(normal, forward).r(), 0);
-    requireNear(orange.shade(normal, Vector(1, 0, 0)).r(), 0);
+    requireNear(orange.shade(hit, Light(forward, Colour(1, 1, 1))).r(), 0);
+    requireNear(orange.shade(hit, Light(Vector(1, 0, 0), Colour(1, 1, 1))).r(), 0);
 }
 
 TEST_CASE("Camera renders the independently calculated shaded plus") {
@@ -99,11 +103,12 @@ TEST_CASE("Camera renders the independently calculated shaded plus") {
     requireNear(topLeft.y(), 1);
     requireNear(topLeft.z(), 1);
 
-    Scene scene(Vector(0, 0, -1));
+    Scene scene(Light(Vector(0, 0, -1), Colour(1, 1, 1)));
     scene.add(std::make_unique<Sphere>(Vector(0, 0, 6), 5, red));
     const Image image = camera.render(scene, 5, 3);
+    const double side = 1.0 / (5.0 * std::sqrt(2.0));
     const double expected[3][5] = {
-        {0, 0, 0.8, 0, 0}, {0, 0.8, 1, 0.8, 0}, {0, 0, 0.8, 0, 0},
+        {0, 0, side, 0, 0}, {0, side, 1, side, 0}, {0, 0, side, 0, 0},
     };
     for (int row = 0; row < image.height(); ++row) {
         for (int column = 0; column < image.width(); ++column) {
@@ -127,4 +132,97 @@ TEST_CASE("Camera rays pass through pixel centres on odd and even grids") {
     requireNear(topRight.x(), 511.0 / 512);
     requireNear(topRight.y(), 255.0 / 512);
     requireNear(topRight.z(), 1);
+}
+
+#include "material/flat_shader.h"
+
+TEST_CASE("Flat shader is independent of lighting direction") {
+    const FlatShader shader(Colour(0.8, 0.4, 0.2));
+
+    const Vector normal(0, 0, 1);
+
+    const Colour front = shader.shade(
+        Hit{1, origin, normal, nullptr}, Light(Vector(0, 0, 1), Colour(1, 1, 1))
+    );
+
+    const Colour back = shader.shade(
+        Hit{1, origin, normal, nullptr}, Light(Vector(0, 0, -1), Colour(1, 1, 1))
+    );
+
+    CHECK(front.r() == 0.8);
+    CHECK(front.g() == 0.4);
+    CHECK(front.b() == 0.2);
+
+    CHECK(back.r() == 0.8);
+    CHECK(back.g() == 0.4);
+    CHECK(back.b() == 0.2);
+}
+
+TEST_CASE("Shapes reject null materials") {
+    CHECK_THROWS(Sphere(
+        Vector(0, 0, 5), 1, nullptr
+    ));
+
+    CHECK_THROWS(Plane(
+        Vector(0, -1, 0), Vector(0, 1, 0), nullptr
+    ));
+}
+
+#include "light/light.h"
+
+TEST_CASE("Point light stores its position and colour") {
+    const Light light(
+        Vector(1, 2, 3),
+        Colour(1, 0.5, 0.25)
+    );
+
+    CHECK(light.position().x() == 1);
+    CHECK(light.position().y() == 2);
+    CHECK(light.position().z() == 3);
+
+    CHECK(light.colour().r() == 1);
+    CHECK(light.colour().g() == 0.5);
+    CHECK(light.colour().b() == 0.25);
+}
+
+TEST_CASE("Lambert shader respects point light colour") {
+    const LambertShader shader(Colour(0.8, 0.6, 0.4));
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr};
+
+    const Light light(
+        Vector(0, 0, 10),
+        Colour(0.5, 0.25, 1)
+    );
+
+    const Colour result = shader.shade(hit, light);
+
+    requireNear(result.r(), 0.4);
+    requireNear(result.g(), 0.15);
+    requireNear(result.b(), 0.4);
+}
+
+TEST_CASE("Point light direction depends on hit position") {
+    const LambertShader shader(Colour(1, 1, 1));
+    const Light light(Vector(0, 0, 1), Colour(1, 1, 1));
+
+    const Hit first{1, origin, Vector(0, 0, 1), nullptr};
+    const Hit second{
+        1, Vector(1, 0, 0), Vector(0, 0, 1), nullptr
+    };
+
+    requireNear(shader.shade(first, light).r(), 1);
+    requireNear(shader.shade(second, light).r(),
+                1.0 / std::sqrt(2.0));
+}
+
+TEST_CASE("Coincident light and hit produce finite black") {
+    const LambertShader shader(Colour(1, 1, 1));
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr};
+    const Light light(origin, Colour(1, 1, 1));
+
+    const Colour result = shader.shade(hit, light);
+
+    CHECK(result.r() == 0);
+    CHECK(result.g() == 0);
+    CHECK(result.b() == 0);
 }

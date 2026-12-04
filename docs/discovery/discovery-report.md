@@ -138,7 +138,7 @@ The implementation uses C++20 with:
 Shape and ImageSaver interfaces provide extension points
 for geometry and image encoding.
 
-The reconstructed implementation uses libpng and libjpeg.
+The implementation uses LodePNG for PNG encoding and libjpeg for JPEG encoding. Libpng is retained for independent decoding tests.
 These dependency choices are documented in the ADRs.
 
 ## 8. Risks and constraints
@@ -168,10 +168,7 @@ These dependency choices are documented in the ADRs.
 The current implementation is a simple educational
 ray tracer, not a complete physically based renderer.
 
-It uses directional diffuse lighting and a concrete
-Material implementation. Interchangeable shading
-strategies and point-light modelling remain possible
-architectural improvements.
+It supports interchangeable flat and Lambert shading strategies and a point light. Shadow rays and distance-based light attenuation are not implemented.
 
 Global illumination, recursive reflections and
 distributed rendering are outside the current

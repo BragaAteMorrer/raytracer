@@ -4,14 +4,21 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-find_package(PNG REQUIRED)
 find_package(JPEG REQUIRED)
+add_library(lodepng STATIC
+    third_party/lodepng/lodepng.cpp
+)
+target_include_directories(lodepng PUBLIC
+    third_party/lodepng
+)
+
 add_library(raytracer_core
+    src/light/light.cpp
     src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp
-    src/image/image.cpp src/material/material.cpp src/scene/scene.cpp
+    src/image/image.cpp src/material/flat_shader.cpp src/material/lambert_shader.cpp src/scene/scene.cpp
     src/render/camera.cpp src/render/trace.cpp src/output/png_saver.cpp src/output/jpeg_saver.cpp)
 target_include_directories(raytracer_core PUBLIC src)
-target_link_libraries(raytracer_core PUBLIC PNG::PNG JPEG::JPEG)
+target_link_libraries(raytracer_core PRIVATE lodepng PUBLIC JPEG::JPEG)
 if(MSVC)
     target_compile_options(raytracer_core PRIVATE /W4)
 else()
@@ -22,5 +29,6 @@ target_link_libraries(raytracer PRIVATE raytracer_core)
 include(CTest)
 option(RAYTRACER_FETCH_CATCH2 "Fetch Catch2 v3 if not installed" ON)
 if(BUILD_TESTING)
+    find_package(PNG REQUIRED)
     add_subdirectory(tests)
 endif()

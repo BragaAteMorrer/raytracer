@@ -4,11 +4,11 @@
 
 class Sphere final : public Shape {
 public:
-    Sphere(const Vector& centre, double radius, const Material& material);
+    Sphere(const Vector& centre, double radius, const MaterialPtr& material);
     std::optional<Hit> hit(const Ray& ray) const override;
 
 private:
     Vector _centre;
     double _radius;
-    Material _material;
+    MaterialPtr _material;
 };

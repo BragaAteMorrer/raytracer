@@ -1,9 +1,14 @@
+#include <stdexcept>
 #include "geometry/triangle.h"
 #include <cmath>
 
-Triangle::Triangle(const Vector& a, const Vector& b, const Vector& c, const Material& material)
+Triangle::Triangle(const Vector& a, const Vector& b, const Vector& c, const MaterialPtr& material)
     : _a(a), _edge1(b-a), _edge2(c-a),
-      _normal(_edge1.cross(_edge2).normalised()), _material(material) {}
+      _normal(_edge1.cross(_edge2).normalised()), _material(material) {
+    if (!_material) {
+        throw std::invalid_argument("Shape requires a material");
+    }
+}
 
 std::optional<Hit> Triangle::hit(const Ray& ray) const {
     // Moller–Trumbore: solve for ray parameter t and barycentric coordinates u,v.
