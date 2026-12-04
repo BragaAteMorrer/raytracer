@@ -9,6 +9,7 @@ public:
     Vector operator+(const Vector& rhs) const;
     Vector operator-(const Vector& rhs) const;
     double dot(const Vector& rhs) const;
+    Vector cross(const Vector& rhs) const;
     double length() const;
     Vector normalised() const;
 private:

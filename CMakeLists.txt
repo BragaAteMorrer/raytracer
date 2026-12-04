@@ -6,7 +6,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(PNG REQUIRED)
 add_library(raytracer_core
-    src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp
+    src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp
     src/image/image.cpp src/material/material.cpp src/scene/scene.cpp
     src/render/camera.cpp src/render/trace.cpp src/output/png_saver.cpp)
 target_include_directories(raytracer_core PUBLIC src)

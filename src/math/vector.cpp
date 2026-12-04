@@ -25,3 +25,9 @@ Vector operator*(double scalar, const Vector& v) {
     return {scalar * v.x(), scalar * v.y(), scalar * v.z()};
 }
 Vector operator*(const Vector& v, double scalar) { return scalar * v; }
+
+Vector Vector::cross(const Vector& rhs) const {
+    return {_y * rhs._z - _z * rhs._y,
+            _z * rhs._x - _x * rhs._z,
+            _x * rhs._y - _y * rhs._x};
+}
