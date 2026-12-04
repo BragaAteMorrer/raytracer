@@ -1,0 +1,130 @@
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+
+#include <memory>
+#include <utility>
+
+#include "geometry/plane.h"
+#include "geometry/sphere.h"
+#include "render/camera.h"
+
+using Catch::Matchers::WithinAbs;
+
+namespace {
+const Material red(Colour(1, 0, 0));
+const Vector forward(0, 0, 1);
+const Vector origin(0, 0, 0);
+
+void requireNear(double actual, double expected) {
+    REQUIRE_THAT(actual, WithinAbs(expected, 1e-10));
+}
+}
+
+TEST_CASE("Ray preserves the scale of its direction") {
+    const Ray ray(Vector(1, 2, 3), Vector(2, -1, 4));
+    const Vector point = ray.at(2);
+    requireNear(point.x(), 5);
+    requireNear(point.y(), 0);
+    requireNear(point.z(), 11);
+}
+
+TEST_CASE("Sphere returns the nearest strictly positive root") {
+    const Sphere sphere(Vector(0, 0, 10), 5, red);
+    const auto front = sphere.hit(Ray(origin, Vector(0, 0, 2)));
+    REQUIRE(front);
+    requireNear(front->t, 2.5);
+    requireNear(front->point.z(), 5);
+    requireNear(front->normal.z(), -1);
+
+    const auto inside = sphere.hit(Ray(Vector(0, 0, 8), forward));
+    REQUIRE(inside);
+    requireNear(inside->t, 7);
+    requireNear(inside->normal.z(), 1);
+
+    const auto tangent = sphere.hit(Ray(Vector(5, 0, 0), forward));
+    REQUIRE(tangent);
+    requireNear(tangent->t, 10);
+    requireNear(tangent->normal.x(), 1);
+    CHECK_FALSE(sphere.hit(Ray(Vector(6, 0, 0), forward)));
+    CHECK_FALSE(sphere.hit(Ray(origin, Vector(0, 0, -1))));
+    CHECK_FALSE(sphere.hit(Ray(Vector(0, 0, 5), Vector(0, 0, -1))));
+}
+
+TEST_CASE("Plane handles forward, parallel and backward rays") {
+    const Plane floor(origin, Vector(0, 3, 0), red);
+    const auto hit = floor.hit(Ray(Vector(0, 8, 0), Vector(3, -4, 0)));
+    REQUIRE(hit);
+    requireNear(hit->t, 2);
+    requireNear(hit->point.x(), 6);
+    requireNear(hit->normal.y(), 1);
+    CHECK_FALSE(floor.hit(Ray(Vector(0, -1, 0), forward)));
+    CHECK_FALSE(floor.hit(Ray(origin, forward)));
+    CHECK_FALSE(floor.hit(Ray(Vector(0, 8, 0), Vector(0, 1, 0))));
+}
+
+TEST_CASE("Scene selects the nearest shape in either insertion order") {
+    for (const bool sphereFirst : {false, true}) {
+        Scene scene(Vector(0, 3, -4));
+        auto sphere = std::make_unique<Sphere>(Vector(0, 0, 5), 1, red);
+        auto plane = std::make_unique<Plane>(Vector(0, 0, 9), Vector(0, 0, -1), red);
+        if (sphereFirst) {
+            scene.add(std::move(sphere));
+            scene.add(std::move(plane));
+        } else {
+            scene.add(std::move(plane));
+            scene.add(std::move(sphere));
+        }
+        const auto hit = scene.nearestHit(Ray(origin, forward));
+        REQUIRE(hit);
+        requireNear(hit->t, 4);
+        requireNear(scene.toLight().z(), -0.8);
+    }
+}
+
+TEST_CASE("Lambert shading scales every channel and clamps negative light") {
+    const Material orange(Colour(1, 0.5, 0.25));
+    const Vector normal(0, 0, -1);
+    const Colour lit = orange.shade(normal, Vector(0.6, 0, -0.8));
+    requireNear(lit.r(), 0.8);
+    requireNear(lit.g(), 0.4);
+    requireNear(lit.b(), 0.2);
+    requireNear(orange.shade(normal, forward).r(), 0);
+    requireNear(orange.shade(normal, Vector(1, 0, 0)).r(), 0);
+}
+
+TEST_CASE("Camera renders the independently calculated shaded plus") {
+    const Camera camera(Vector(0, 0, -1), origin, 5);
+    const Vector topLeft = camera.rayThroughPixel(0, 0, 5, 3).direction();
+    requireNear(topLeft.x(), -2);
+    requireNear(topLeft.y(), 1);
+    requireNear(topLeft.z(), 1);
+
+    Scene scene(Vector(0, 0, -1));
+    scene.add(std::make_unique<Sphere>(Vector(0, 0, 6), 5, red));
+    const Image image = camera.render(scene, 5, 3);
+    const double expected[3][5] = {
+        {0, 0, 0.8, 0, 0}, {0, 0.8, 1, 0.8, 0}, {0, 0, 0.8, 0, 0},
+    };
+    for (int row = 0; row < image.height(); ++row) {
+        for (int column = 0; column < image.width(); ++column) {
+            const Colour pixel = image.pixel(column, row);
+            requireNear(pixel.r(), expected[row][column]);
+            requireNear(pixel.g(), 0);
+            requireNear(pixel.b(), 0);
+        }
+    }
+}
+
+TEST_CASE("Camera rays pass through pixel centres on odd and even grids") {
+    const Camera oddGrid(Vector(0, 0, -1), origin, 5);
+    const Vector bottomLeft = oddGrid.rayThroughPixel(0, 2, 5, 3).direction();
+    requireNear(bottomLeft.x(), -2);
+    requireNear(bottomLeft.y(), -1);
+    requireNear(bottomLeft.z(), 1);
+
+    const Camera evenGrid(Vector(0, 0, -1), origin, 2);
+    const Vector topRight = evenGrid.rayThroughPixel(511, 0, 512, 256).direction();
+    requireNear(topRight.x(), 511.0 / 512);
+    requireNear(topRight.y(), 255.0 / 512);
+    requireNear(topRight.z(), 1);
+}

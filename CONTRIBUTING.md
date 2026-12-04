@@ -1,0 +1,2 @@
+# Contributing
+Open the folder in the VS Code Dev Container. Run `make build`, `make test`, and `make run`. Add a failing test before implementing a change, then make it pass and refactor. Explain architectural decisions in a proposed ADR under `docs/adr/`. Submit a focused pull request with a description, test evidence and known limitations. The repository is a student project; publication and licence need owner review.

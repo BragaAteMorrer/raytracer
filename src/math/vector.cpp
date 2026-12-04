@@ -1,0 +1,27 @@
+#include "math/vector.h"
+#include <cmath>
+#include <stdexcept>
+
+Vector::Vector(double x, double y, double z) : _x(x), _y(y), _z(z) {}
+double Vector::x() const { return _x; }
+double Vector::y() const { return _y; }
+double Vector::z() const { return _z; }
+Vector Vector::operator+(const Vector& rhs) const {
+    return {_x + rhs._x, _y + rhs._y, _z + rhs._z};
+}
+Vector Vector::operator-(const Vector& rhs) const {
+    return {_x - rhs._x, _y - rhs._y, _z - rhs._z};
+}
+double Vector::dot(const Vector& rhs) const {
+    return _x * rhs._x + _y * rhs._y + _z * rhs._z;
+}
+double Vector::length() const { return std::hypot(_x, _y, _z); }
+Vector Vector::normalised() const {
+    const double n = length();
+    if (!std::isfinite(n) || n == 0) throw std::invalid_argument("Cannot normalise a zero or non-finite vector");
+    return {_x / n, _y / n, _z / n};
+}
+Vector operator*(double scalar, const Vector& v) {
+    return {scalar * v.x(), scalar * v.y(), scalar * v.z()};
+}
+Vector operator*(const Vector& v, double scalar) { return scalar * v; }

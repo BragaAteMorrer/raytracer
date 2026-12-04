@@ -1,0 +1,11 @@
+name: build and test
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with the development container
+        run: docker build -t raytracer-dev -f .devcontainer/Dockerfile .
+      - name: Compile and test
+        run: docker run --rm -v "$PWD:/workspace" -w /workspace raytracer-dev bash -e -c 'cmake -S . -B build -DRAYTRACER_FETCH_CATCH2=ON && make test && make run'
