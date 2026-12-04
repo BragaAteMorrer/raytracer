@@ -1,3 +1,4 @@
+#include "material/lambert_shader.h"
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -14,12 +15,12 @@ int main() {
         const Camera camera(Vector(0, 0, -1), Vector(0, 0, 0), 2);
         Scene scene(Vector(-1, 1, -1));
         scene.add(std::make_unique<Sphere>(
-            Vector(0, 0, 9), 5, Material(Colour(1, 0, 0))));
+            Vector(0, 0, 9), 5, std::make_shared<LambertShader>(Colour(1, 0, 0))));
         scene.add(std::make_unique<Plane>(
-            Vector(0, -5, 0), Vector(0, 1, 0), Material(Colour(0.8, 0.8, 0.8))));
+            Vector(0, -5, 0), Vector(0, 1, 0), std::make_shared<LambertShader>(Colour(0.8, 0.8, 0.8))));
 
         scene.add(std::make_unique<Triangle>(
-            Vector(5,-3,8), Vector(5,4,8), Vector(9,-3,8), Material(Colour(0.1,0.5,1))));
+            Vector(5,-3,8), Vector(5,4,8), Vector(9,-3,8), std::make_shared<LambertShader>(Colour(0.1,0.5,1))));
         const Image image = camera.render(scene, 400, 300);
         PngSaver().save(image, "image.png");
         JpegSaver().save(image, "image.jpg");

@@ -1,3 +1,4 @@
+#include "material/lambert_shader.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
@@ -11,7 +12,7 @@
 using Catch::Matchers::WithinAbs;
 
 namespace {
-const Material red(Colour(1, 0, 0));
+const auto red = std::make_shared<LambertShader>(Colour(1, 0, 0));
 const Vector forward(0, 0, 1);
 const Vector origin(0, 0, 0);
 
@@ -82,7 +83,7 @@ TEST_CASE("Scene selects the nearest shape in either insertion order") {
 }
 
 TEST_CASE("Lambert shading scales every channel and clamps negative light") {
-    const Material orange(Colour(1, 0.5, 0.25));
+    const LambertShader orange(Colour(1, 0.5, 0.25));
     const Vector normal(0, 0, -1);
     const Colour lit = orange.shade(normal, Vector(0.6, 0, -0.8));
     requireNear(lit.r(), 0.8);
@@ -127,4 +128,38 @@ TEST_CASE("Camera rays pass through pixel centres on odd and even grids") {
     requireNear(topRight.x(), 511.0 / 512);
     requireNear(topRight.y(), 255.0 / 512);
     requireNear(topRight.z(), 1);
+}
+
+#include "material/flat_shader.h"
+
+TEST_CASE("Flat shader is independent of lighting direction") {
+    const FlatShader shader(Colour(0.8, 0.4, 0.2));
+
+    const Vector normal(0, 0, 1);
+
+    const Colour front = shader.shade(
+        normal, Vector(0, 0, 1)
+    );
+
+    const Colour back = shader.shade(
+        normal, Vector(0, 0, -1)
+    );
+
+    CHECK(front.r() == 0.8);
+    CHECK(front.g() == 0.4);
+    CHECK(front.b() == 0.2);
+
+    CHECK(back.r() == 0.8);
+    CHECK(back.g() == 0.4);
+    CHECK(back.b() == 0.2);
+}
+
+TEST_CASE("Shapes reject null materials") {
+    CHECK_THROWS(Sphere(
+        Vector(0, 0, 5), 1, nullptr
+    ));
+
+    CHECK_THROWS(Plane(
+        Vector(0, -1, 0), Vector(0, 1, 0), nullptr
+    ));
 }

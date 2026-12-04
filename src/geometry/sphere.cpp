@@ -3,8 +3,12 @@
 #include <cmath>
 #include <stdexcept>
 
-Sphere::Sphere(const Vector& centre, double radius, const Material& material)
+Sphere::Sphere(const Vector& centre, double radius, const MaterialPtr& material)
     : _centre(centre), _radius(radius), _material(material) {
+    if (!_material) {
+        throw std::invalid_argument("Shape requires a material");
+    }
+
     if (!std::isfinite(radius) || radius <= 0.0) {
         throw std::invalid_argument("Sphere radius must be positive and finite");
     }

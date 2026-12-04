@@ -4,11 +4,11 @@
 
 class Plane final : public Shape {
 public:
-    Plane(const Vector& point, const Vector& normal, const Material& material);
+    Plane(const Vector& point, const Vector& normal, const MaterialPtr& material);
     std::optional<Hit> hit(const Ray& ray) const override;
 
 private:
     Vector _point;
     Vector _normal;
-    Material _material;
+    MaterialPtr _material;
 };

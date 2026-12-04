@@ -3,8 +3,12 @@
 #include <cmath>
 #include <stdexcept>
 
-Plane::Plane(const Vector& point, const Vector& normal, const Material& material)
+Plane::Plane(const Vector& point, const Vector& normal, const MaterialPtr& material)
     : _point(point), _normal(normal), _material(material) {
+    if (!_material) {
+        throw std::invalid_argument("Shape requires a material");
+    }
+
     const double length = normal.length();
     if (!std::isfinite(length) || length == 0.0) {
         throw std::invalid_argument("Plane normal must have positive finite length");

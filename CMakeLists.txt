@@ -8,7 +8,7 @@ find_package(PNG REQUIRED)
 find_package(JPEG REQUIRED)
 add_library(raytracer_core
     src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp
-    src/image/image.cpp src/material/material.cpp src/scene/scene.cpp
+    src/image/image.cpp src/material/flat_shader.cpp src/material/lambert_shader.cpp src/scene/scene.cpp
     src/render/camera.cpp src/render/trace.cpp src/output/png_saver.cpp src/output/jpeg_saver.cpp)
 target_include_directories(raytracer_core PUBLIC src)
 target_link_libraries(raytracer_core PUBLIC PNG::PNG JPEG::JPEG)

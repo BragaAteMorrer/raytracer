@@ -1,16 +1,17 @@
 #pragma once
 
+#include <memory>
 #include "colour/colour.h"
 #include "math/vector.h"
 
 class Material {
 public:
-    explicit Material(const Colour& colour) : _colour(colour) {}
-    Colour colour() const { return _colour; }
+    virtual ~Material() = default;
 
-    // Both directions must be unit vectors.
-    Colour shade(const Vector& normal, const Vector& toLight) const;
-
-private:
-    Colour _colour;
+    virtual Colour shade(
+        const Vector& normal,
+        const Vector& toLight
+    ) const = 0;
 };
+
+using MaterialPtr = std::shared_ptr<const Material>;

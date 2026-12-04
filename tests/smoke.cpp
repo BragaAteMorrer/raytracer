@@ -1,3 +1,4 @@
+#include "material/lambert_shader.h"
 #include "geometry/sphere.h"
 #include "geometry/triangle.h"
 #include "geometry/plane.h"
@@ -21,7 +22,7 @@ int main() {
         const Vector a(1,2,3), b(4,5,6);
         near((a+b).z(),9); near((a-b).x(),-3); near((a*2).y(),4);
         near(a.dot(b),32); near(Vector(3,4,0).normalised().x(),0.6);
-        const Material red(Colour(1,0,0));
+        const auto red = std::make_shared<LambertShader>(Colour(1,0,0));
         const Vector cross = Vector(1,0,0).cross(Vector(0,1,0));
         near(cross.z(),1);
         const Triangle triangle(Vector(0,0,5),Vector(0,2,5),Vector(2,0,5),red);
