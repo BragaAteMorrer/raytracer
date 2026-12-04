@@ -3,6 +3,8 @@
 #include <memory>
 
 #include "geometry/plane.h"
+#include "geometry/triangle.h"
+#include "output/jpeg_saver.h"
 #include "geometry/sphere.h"
 #include "output/png_saver.h"
 #include "render/camera.h"
@@ -16,8 +18,12 @@ int main() {
         scene.add(std::make_unique<Plane>(
             Vector(0, -5, 0), Vector(0, 1, 0), Material(Colour(0.8, 0.8, 0.8))));
 
-        PngSaver().save(camera.render(scene, 400, 300), "image.png");
-        std::cout << "image.png\n";
+        scene.add(std::make_unique<Triangle>(
+            Vector(5,-3,8), Vector(5,4,8), Vector(9,-3,8), Material(Colour(0.1,0.5,1))));
+        const Image image = camera.render(scene, 400, 300);
+        PngSaver().save(image, "image.png");
+        JpegSaver().save(image, "image.jpg");
+        std::cout << "image.png\nimage.jpg\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

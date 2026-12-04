@@ -10,3 +10,5 @@
 - ImageSaver: output interface; PngSaver encodes the image without coupling the renderer to file formats.
 
 A ray parameter t is a geometric distance only if its direction has unit length. The scene compares t along the same ray, so non-unit directions are supported.
+
+M2 adds Triangle (three vertices, winding-defined unit normal) and JpegSaver (RGB to lossy JPEG). Camera, Scene, Shape and ImageSaver contracts remain unchanged.

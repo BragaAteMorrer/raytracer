@@ -5,12 +5,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(PNG REQUIRED)
+find_package(JPEG REQUIRED)
 add_library(raytracer_core
     src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp
     src/image/image.cpp src/material/material.cpp src/scene/scene.cpp
-    src/render/camera.cpp src/render/trace.cpp src/output/png_saver.cpp)
+    src/render/camera.cpp src/render/trace.cpp src/output/png_saver.cpp src/output/jpeg_saver.cpp)
 target_include_directories(raytracer_core PUBLIC src)
-target_link_libraries(raytracer_core PUBLIC PNG::PNG)
+target_link_libraries(raytracer_core PUBLIC PNG::PNG JPEG::JPEG)
 if(MSVC)
     target_compile_options(raytracer_core PRIVATE /W4)
 else()

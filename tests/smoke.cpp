@@ -4,6 +4,9 @@
 #include "render/camera.h"
 #include "output/png_saver.h"
 #include <png.h>
+#include <cstdio>
+#include <jpeglib.h>
+#include "output/jpeg_saver.h"
 #include <cmath>
 #include <filesystem>
 #include <iostream>
@@ -54,6 +57,22 @@ int main() {
         check(png_image_finish_read(&decoded,nullptr,pixels.data(),0,nullptr)!=0,"PNG decode failed");
         png_image_free(&decoded); std::filesystem::remove("smoke.png");
         check(pixels[(1*5+2)*3]==255,"PNG centre pixel not red");
-        std::cout << "Vector, sphere, plane, camera, rendering and PNG OK\n";
+        Image sample(16,16);
+        for(int y=0;y<16;++y) for(int x=0;x<16;++x) sample.setPixel(x,y,Colour(1,0,0));
+        JpegSaver(95).save(sample,"smoke.jpg");
+        FILE* file = std::fopen("smoke.jpg","rb"); check(file != nullptr,"JPEG not written");
+        jpeg_decompress_struct decoder{}; jpeg_error_mgr error{}; decoder.err=jpeg_std_error(&error);
+        jpeg_create_decompress(&decoder); jpeg_stdio_src(&decoder,file);
+        check(jpeg_read_header(&decoder,TRUE)==JPEG_HEADER_OK,"JPEG header invalid");
+        decoder.out_color_space=JCS_RGB; jpeg_start_decompress(&decoder);
+        check(decoder.output_width==16 && decoder.output_height==16,"JPEG dimensions mismatch");
+        std::vector<unsigned char> scanline(decoder.output_width*3);
+        while(decoder.output_scanline<decoder.output_height) {
+            JSAMPROW row=scanline.data(); jpeg_read_scanlines(&decoder,&row,1);
+            check(scanline[0]>=245 && scanline[1]<=10 && scanline[2]<=10,"JPEG RGB mismatch");
+        }
+        jpeg_finish_decompress(&decoder); jpeg_destroy_decompress(&decoder); std::fclose(file);
+        std::filesystem::remove("smoke.jpg");
+        std::cout << "Vector, sphere, plane, triangle, camera, rendering, PNG and JPEG OK\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }
