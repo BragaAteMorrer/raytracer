@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "geometry/counting_face.h"
 #include "geometry/mesh.h"
 #include "geometry/sphere.h"
 #include "material/flat_shader.h"
@@ -19,23 +20,6 @@ const auto blue = std::make_shared<FlatShader>(Colour(0, 0, 1));
 Triangle wall(double z, const MaterialPtr& material) {
     return Triangle(Vector(-1, -1, z), Vector(-1, 3, z), Vector(3, -1, z), material);
 }
-
-// Wraps a triangle and counts how often the mesh asks it for a hit.
-class CountingFace {
-public:
-    CountingFace(Triangle triangle, int& calls)
-        : _triangle(std::move(triangle)), _calls(&calls) {}
-
-    std::optional<Hit> hit(const Ray& ray) const {
-        ++*_calls;
-        return _triangle.hit(ray);
-    }
-    Aabb bounds() const { return _triangle.bounds(); }
-
-private:
-    Triangle _triangle;
-    int* _calls;
-};
 }
 
 TEST_CASE("A mesh returns the nearer of two overlapping triangles") {
