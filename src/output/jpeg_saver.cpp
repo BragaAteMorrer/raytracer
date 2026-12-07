@@ -28,7 +28,7 @@ struct Encoder {
     unsigned long size = 0;
     ~Encoder() { jpeg_destroy_compress(&info); std::free(output); }
 };
-unsigned char byte(double v) {
+unsigned char toByte(double v) {
     if (!std::isfinite(v)) throw std::runtime_error("Non-finite RGB channel");
     return static_cast<unsigned char>(std::lround(255 * std::clamp(v, 0.0, 1.0)));
 }
@@ -41,7 +41,7 @@ void JpegSaver::save(const Image& image, const std::string& path) const {
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
             const Colour c = image.pixel(x,y);
-            data.insert(data.end(), {byte(c.r()),byte(c.g()),byte(c.b())});
+            data.insert(data.end(), {toByte(c.r()), toByte(c.g()), toByte(c.b())});
         }
     }
     // Heap-owned state stays valid across the C library's error jump.
