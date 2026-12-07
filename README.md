@@ -38,4 +38,4 @@ See ADRs 0010 and 0011 for the proposed decisions.
 
 `ObjMeshLoader` reads Wavefront OBJ through the `MeshLoader` interface; a new format would be a new loader class. Only `v` and `f` lines are used, and faces with more than three vertices are split into triangles.
 
-`assets/suzanne.obj` is Suzanne, the monkey head built into Blender (Add → Mesh → Monkey), exported with File → Export → Wavefront (.obj) with "Triangulated Mesh" on and materials off. It is generated with Blender, not hand-written; record the Blender version used when adding it, and review its reuse with the course instructor like the other recovered content.
+`assets/suzanne.obj` is Suzanne, the monkey head built into Blender (Add → Mesh → Monkey), exported with File → Export → Wavefront (.obj) with "Triangulated Mesh" on and materials off. It is generated with Blender, not hand-written; record the Blender version used when adding it, and review its reuse with the course instructor like the other recovered content. `make run` needs it: the demo scene (`src/scenes/demo_scene.cpp`) loads two monkeys from it and renders at 1920×1080.
