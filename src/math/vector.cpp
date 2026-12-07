@@ -1,4 +1,5 @@
 #include "math/vector.h"
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -30,4 +31,18 @@ Vector Vector::cross(const Vector& rhs) const {
     return {_y * rhs._z - _z * rhs._y,
             _z * rhs._x - _x * rhs._z,
             _x * rhs._y - _y * rhs._x};
+}
+
+Vector Vector::operator-() const { return {-_x, -_y, -_z}; }
+
+Vector Vector::reflect(const Vector& normal) const {
+    return *this - 2.0 * dot(normal) * normal;
+}
+
+Vector componentMin(const Vector& a, const Vector& b) {
+    return {std::min(a.x(), b.x()), std::min(a.y(), b.y()), std::min(a.z(), b.z())};
+}
+
+Vector componentMax(const Vector& a, const Vector& b) {
+    return {std::max(a.x(), b.x()), std::max(a.y(), b.y()), std::max(a.z(), b.z())};
 }
