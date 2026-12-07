@@ -3,6 +3,7 @@
 
 #include <memory>
 
+#include "geometry/mesh.h"
 #include "geometry/plane.h"
 #include "geometry/sphere.h"
 #include "geometry/triangle.h"
@@ -34,4 +35,9 @@ TEST_CASE("A plane hit records the incoming ray direction") {
 TEST_CASE("A triangle hit records the incoming ray direction") {
     requireIncomingIsRayDirection(
         Triangle(Vector(-10, -10, 10), Vector(-10, 30, 10), Vector(30, -10, 10), material));
+}
+
+TEST_CASE("A mesh hit records the incoming ray direction") {
+    requireIncomingIsRayDirection(Mesh({
+        Triangle(Vector(-10, -10, 10), Vector(-10, 30, 10), Vector(30, -10, 10), material)}));
 }

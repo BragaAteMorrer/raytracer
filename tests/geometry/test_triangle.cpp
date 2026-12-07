@@ -20,3 +20,15 @@ TEST_CASE("Triangle intersections respect barycentric bounds and positive t") {
     CHECK(triangle.hit(Ray(Vector(0,0,0), Vector(0,0,1))));
     CHECK_THROWS(Triangle(Vector(0,0,5),Vector(1,1,5),Vector(2,2,5),mat));
 }
+
+TEST_CASE("A triangle's box encloses its three vertices") {
+    const auto mat = std::make_shared<LambertShader>(Colour(0,0,1));
+    const Triangle triangle(Vector(1,-2,3), Vector(-4,5,0), Vector(2,1,-6), mat);
+    const Aabb box = triangle.bounds();
+    CHECK(box.min().x() == Catch::Approx(-4));
+    CHECK(box.min().y() == Catch::Approx(-2));
+    CHECK(box.min().z() == Catch::Approx(-6));
+    CHECK(box.max().x() == Catch::Approx(2));
+    CHECK(box.max().y() == Catch::Approx(5));
+    CHECK(box.max().z() == Catch::Approx(3));
+}

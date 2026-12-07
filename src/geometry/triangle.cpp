@@ -28,3 +28,9 @@ std::optional<Hit> Triangle::hit(const Ray& ray) const {
     if (!std::isfinite(t) || t <= 0) return std::nullopt;
     return Hit{t, ray.at(t), _normal, _material, direction};
 }
+
+Aabb Triangle::bounds() const {
+    const Vector b = _a + _edge1;
+    const Vector c = _a + _edge2;
+    return Aabb(componentMin(_a, componentMin(b, c)), componentMax(_a, componentMax(b, c)));
+}
