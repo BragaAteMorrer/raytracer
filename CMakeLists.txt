@@ -13,6 +13,7 @@ target_include_directories(lodepng PUBLIC
 )
 
 add_library(raytracer_core
+    src/colour/colour.cpp
     src/light/light.cpp
     src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp
     src/image/image.cpp src/material/flat_shader.cpp src/material/lambert_shader.cpp src/scene/scene.cpp

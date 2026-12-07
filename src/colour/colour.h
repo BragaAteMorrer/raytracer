@@ -13,6 +13,10 @@ private:
     double _b;
 };
 
-inline Colour operator*(double factor, const Colour& colour) {
-    return Colour(factor * colour.r(), factor * colour.g(), factor * colour.b());
-}
+// Colour arithmetic does not clamp: light accumulates, and savers clamp on output.
+Colour operator+(const Colour& lhs, const Colour& rhs);
+Colour operator*(const Colour& lhs, const Colour& rhs);
+Colour operator*(double factor, const Colour& colour);
+Colour operator*(const Colour& colour, double factor);
+
+bool approxEqual(const Colour& lhs, const Colour& rhs, double tolerance = 1e-9);
