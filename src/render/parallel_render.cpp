@@ -4,24 +4,33 @@
 #include <exception>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 #include <vector>
 
-namespace {
-int hardwareThreads() {
+#include "render/centre_sampler.h"
+
+int ParallelRender::hardwareThreads() {
     return std::max(1, static_cast<int>(std::thread::hardware_concurrency()));
 }
-}
 
-ParallelRender::ParallelRender() : _threads(hardwareThreads()) {}
+ParallelRender::ParallelRender() : ParallelRender(hardwareThreads()) {}
 
-ParallelRender::ParallelRender(int threads) : _threads(threads) {
+ParallelRender::ParallelRender(int threads)
+    : ParallelRender(threads, std::make_shared<CentreSampler>()) {}
+
+ParallelRender::ParallelRender(int threads, std::shared_ptr<const Sampler> sampler)
+    : _threads(threads), _sampler(std::move(sampler)) {
     if (threads < 1) {
         throw std::invalid_argument("A parallel render needs at least one thread");
+    }
+    if (!_sampler) {
+        throw std::invalid_argument("A render needs a sampler");
     }
 }
 
 Image ParallelRender::render(const Camera& camera, const RayTracer& tracer, int width,
                              int height) const {
+    const std::vector<SamplePoint> points = _sampler->points();
     Image image(width, height);
     const int workers = std::max(1, std::min(_threads, height));
     std::vector<std::exception_ptr> errors(workers);
@@ -32,7 +41,7 @@ Image ParallelRender::render(const Camera& camera, const RayTracer& tracer, int 
             for (int row = firstRow; row < lastRow; ++row) {
                 for (int column = 0; column < width; ++column) {
                     image.setPixel(column, row,
-                                   tracer.trace(camera.rayThroughPixel(column, row, width, height), 0));
+                                   samplePixel(points, camera, tracer, column, row, width, height));
                 }
             }
         } catch (...) {

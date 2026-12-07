@@ -10,6 +10,7 @@
 #include "geometry/sphere.h"
 #include "output/png_saver.h"
 #include "render/camera.h"
+#include "render/grid_sampler.h"
 #include "render/parallel_render.h"
 #include "render/tracer.h"
 #include "background/solid_background.h"
@@ -30,7 +31,8 @@ int main() {
         scene.add(std::make_unique<Triangle>(
             Vector(5,-3,8), Vector(5,4,8), Vector(9,-3,8), std::make_shared<LambertShader>(Colour(0.1,0.5,1))));
         const SolidBackground sky(Colour(0.44, 0.62, 0.85));
-        const Image image = ParallelRender().render(camera, Tracer(scene, sky), 640, 360);
+        const Image image = ParallelRender(ParallelRender::hardwareThreads(), std::make_shared<GridSampler>(2))
+                                .render(camera, Tracer(scene, sky), 640, 360);
         PngSaver().save(image, "image.png");
         JpegSaver().save(image, "image.jpg");
         std::cout << "image.png\nimage.jpg\n";

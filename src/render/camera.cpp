@@ -41,9 +41,16 @@ Ray Camera::rayThroughPixel(int column, int row, int width, int height) const {
     if (column < 0 || column >= width || row < 0 || row >= height) {
         throw std::out_of_range("Pixel is outside the camera grid");
     }
+    return rayThrough(column + 0.5, row + 0.5, width, height);
+}
+
+Ray Camera::rayThrough(double x, double y, int width, int height) const {
+    if (!(x >= 0 && x <= width && y >= 0 && y <= height)) {
+        throw std::out_of_range("Point is outside the image");
+    }
     // Square pixels on the image plane one unit in front of the eye.
     const double pitch = 2.0 * _halfHeight / height;
-    const double x = (column + 0.5 - width / 2.0) * pitch;
-    const double y = (height / 2.0 - row - 0.5) * pitch;
-    return Ray(_eye, _forward + x * _right + y * _up);
+    const double across = (x - width / 2.0) * pitch;
+    const double upward = (height / 2.0 - y) * pitch;
+    return Ray(_eye, _forward + across * _right + upward * _up);
 }

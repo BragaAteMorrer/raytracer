@@ -16,6 +16,10 @@ public:
     // Its direction is not normalised: it reaches the image plane one unit
     // in front of the eye.
     Ray rayThroughPixel(int column, int row, int width, int height) const;
+    // The ray through any point of the image: x in [0, width] from the left
+    // edge, y in [0, height] from the top, in pixels. Pixel (c, r) has its
+    // centre at (c + 0.5, r + 0.5).
+    Ray rayThrough(double x, double y, int width, int height) const;
 
 private:
     Vector _eye;
