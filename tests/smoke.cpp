@@ -3,6 +3,8 @@
 #include "geometry/triangle.h"
 #include "geometry/plane.h"
 #include "render/camera.h"
+#include "render/tracer.h"
+#include "background/solid_background.h"
 #include "output/png_saver.h"
 #include <png.h>
 #include <cstdio>
@@ -47,7 +49,8 @@ int main() {
         scene.add(std::make_unique<Sphere>(Vector(0,0,6),5,red));
         Camera camera(Vector(0,0,-1),Vector(0,0,0),5);
         expectNear(camera.rayThroughPixel(0,2,5,3).direction().z(),1);
-        const auto image = camera.render(scene,5,3);
+        const SolidBackground black(Colour(0,0,0));
+        const auto image = camera.render(Tracer(scene,black),5,3);
         expectNear(image.pixel(2,1).r(),1); expectNear(image.pixel(0,0).r(),0);
         PngSaver().save(image,"smoke.png");
         png_image decoded{}; decoded.version = PNG_IMAGE_VERSION;
