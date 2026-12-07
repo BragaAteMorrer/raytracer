@@ -10,6 +10,7 @@
 #include "geometry/aabb.h"
 #include "geometry/shape.h"
 #include "geometry/triangle.h"
+#include "math/transform.h"
 
 // What a mesh needs from each face: a hit test and a bounding box.
 template <class Face>
@@ -38,6 +39,10 @@ private:
 // Triangle in mesh.cpp.
 using Mesh = BasicMesh<Triangle>;
 extern template class BasicMesh<Triangle>;
+
+// Builds a mesh with the transform baked into its vertices, so hit tests
+// stay in world space and need no transform of their own.
+Mesh placeMesh(const std::vector<Triangle>& triangles, const Transform& placement);
 
 namespace mesh_detail {
 // Throws if there is no face: an empty mesh has no box.

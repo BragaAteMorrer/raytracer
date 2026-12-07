@@ -101,3 +101,21 @@ TEST_CASE("A scene treats a mesh as any other shape") {
     CHECK(hit->t == Catch::Approx(5));
     CHECK(hit->material == red);
 }
+
+TEST_CASE("A placed mesh is hit where its transform put it") {
+    // A unit triangle at the origin, facing -Z.
+    const std::vector<Triangle> model{
+        Triangle(Vector(0, 0, 0), Vector(0, 1, 0), Vector(1, 0, 0), red)};
+    // Scale by 2, turn to face -X, move 10 along +X.
+    const Mesh mesh = placeMesh(model, Transform::scaling(Vector(2, 2, 2))
+                                           .then(Transform::rotationY(90))
+                                           .then(Transform::translation(Vector(10, 0, 0))));
+
+    const auto hit = mesh.hit(Ray(Vector(0, 0.5, -0.5), Vector(1, 0, 0)));
+    REQUIRE(hit);
+    CHECK(hit->t == Catch::Approx(10));
+    CHECK(hit->normal.x() == Catch::Approx(-1));
+    CHECK(hit->material == red);
+    // Where the untransformed model was, there is nothing now.
+    CHECK_FALSE(mesh.hit(Ray(Vector(0.2, 0.2, -1), Vector(0, 0, 1))));
+}

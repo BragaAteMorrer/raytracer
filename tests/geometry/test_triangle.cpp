@@ -32,3 +32,20 @@ TEST_CASE("A triangle's box encloses its three vertices") {
     CHECK(box.max().y() == Catch::Approx(5));
     CHECK(box.max().z() == Catch::Approx(3));
 }
+
+TEST_CASE("A transformed triangle moves its vertices and keeps its material") {
+    const auto mat = std::make_shared<LambertShader>(Colour(0,0,1));
+    const Triangle triangle(Vector(0,0,0), Vector(0,1,0), Vector(1,0,0), mat);
+    const Triangle moved = triangle.transformed(
+        Transform::scaling(Vector(2,2,2)).then(Transform::translation(Vector(0,0,5))));
+    const Aabb box = moved.bounds();
+    CHECK(box.min().x() == Catch::Approx(0));
+    CHECK(box.min().z() == Catch::Approx(5));
+    CHECK(box.max().x() == Catch::Approx(2));
+    CHECK(box.max().y() == Catch::Approx(2));
+    CHECK(box.max().z() == Catch::Approx(5));
+    const auto hit = moved.hit(Ray(Vector(.5,.5,0), Vector(0,0,1)));
+    REQUIRE(hit);
+    CHECK(hit->t == Catch::Approx(5));
+    CHECK(hit->material == mat);
+}

@@ -34,3 +34,8 @@ Aabb Triangle::bounds() const {
     const Vector c = _a + _edge2;
     return Aabb(componentMin(_a, componentMin(b, c)), componentMax(_a, componentMax(b, c)));
 }
+
+Triangle Triangle::transformed(const Transform& transform) const {
+    return Triangle(transform.apply(_a), transform.apply(_a + _edge1),
+                    transform.apply(_a + _edge2), _material);
+}
