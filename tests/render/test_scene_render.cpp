@@ -12,6 +12,7 @@
 #include "geometry/sphere.h"
 #include "render/camera.h"
 #include "render/fake_shading_context.h"
+#include "render/sequential_render.h"
 #include "render/tracer.h"
 #include "background/solid_background.h"
 
@@ -119,7 +120,7 @@ TEST_CASE("Camera renders the independently calculated shaded plus") {
     Scene scene(Light(Vector(0, 0, -1), Colour(1, 1, 1)));
     scene.add(std::make_unique<Sphere>(Vector(0, 0, 6), 5, red));
     const SolidBackground black(Colour(0, 0, 0));
-    const Image image = camera.render(Tracer(scene, black), 5, 3);
+    const Image image = SequentialRender().render(camera, Tracer(scene, black), 5, 3);
     const double side = 1.0 / (5.0 * std::sqrt(2.0));
     const double expected[3][5] = {
         {0, 0, side, 0, 0}, {0, side, 1, side, 0}, {0, 0, side, 0, 0},
@@ -138,7 +139,7 @@ TEST_CASE("Camera shows the background wherever the scene is empty") {
     const Camera camera = screenCamera(5, 4, 3);
     const Scene empty;
     const SolidBackground sky(Colour(0.44, 0.62, 0.85));
-    const Image image = camera.render(Tracer(empty, sky), 4, 3);
+    const Image image = SequentialRender().render(camera, Tracer(empty, sky), 4, 3);
     for (int row = 0; row < image.height(); ++row) {
         for (int column = 0; column < image.width(); ++column) {
             REQUIRE(approxEqual(image.pixel(column, row), Colour(0.44, 0.62, 0.85)));
@@ -159,7 +160,7 @@ TEST_CASE("Camera asks its ray tracer once per pixel, at depth zero") {
     };
 
     const RecordingTracer tracer;
-    const Image image = screenCamera(5, 4, 3).render(tracer, 4, 3);
+    const Image image = SequentialRender().render(screenCamera(5, 4, 3), tracer, 4, 3);
     CHECK(tracer.calls == 12);
     CHECK(tracer.nonPrimary == 0);
     CHECK(approxEqual(image.pixel(3, 2), Colour(0.5, 0.25, 0.125)));

@@ -47,13 +47,3 @@ Ray Camera::rayThroughPixel(int column, int row, int width, int height) const {
     const double y = (height / 2.0 - row - 0.5) * pitch;
     return Ray(_eye, _forward + x * _right + y * _up);
 }
-
-Image Camera::render(const RayTracer& tracer, int width, int height) const {
-    Image image(width, height);
-    for (int row = 0; row < height; ++row) {
-        for (int column = 0; column < width; ++column) {
-            image.setPixel(column, row, tracer.trace(rayThroughPixel(column, row, width, height), 0));
-        }
-    }
-    return image;
-}
