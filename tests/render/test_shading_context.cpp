@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "geometry/sphere.h"
+#include "material/flat_shader.h"
 #include "material/lambert_shader.h"
 #include "render/fake_shading_context.h"
 #include "render/tracer.h"
@@ -50,6 +51,50 @@ TEST_CASE("Lambert is black when there are no lights") {
     const LambertShader grey(Colour(0.5, 0.5, 0.5));
     const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
     requireColour(grey.shade(hit, FakeShadingContext(std::vector<Light>{})), 0, 0, 0);
+}
+
+TEST_CASE("Lambert facing away from the light shows only the ambient light") {
+    const LambertShader shader(Colour(0.5, 1.0, 0.5));
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
+    const FakeShadingContext behind({Light(Vector(0, 0, -10), white)}, Colour(0.2, 0.1, 0.4));
+    requireColour(shader.shade(hit, behind), 0.1, 0.1, 0.2);
+}
+
+TEST_CASE("Lambert adds ambient light to direct light") {
+    const LambertShader shader(Colour(0.5, 0.5, 0.5));
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
+    const FakeShadingContext lit({Light(Vector(0, 0, 10), Colour(0.6, 0.6, 0.6))},
+                                 Colour(0.2, 0.2, 0.2));
+    requireColour(shader.shade(hit, lit), 0.4, 0.4, 0.4);
+}
+
+TEST_CASE("Lambert with no lights shows only the ambient light") {
+    const LambertShader shader(Colour(1, 0.5, 0.25));
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
+    const FakeShadingContext dark(std::vector<Light>{}, Colour(0.4, 0.4, 0.4));
+    requireColour(shader.shade(hit, dark), 0.4, 0.2, 0.1);
+}
+
+TEST_CASE("Lambert does not clamp: savers clamp on output") {
+    const LambertShader shader(white);
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
+    const FakeShadingContext bright({Light(Vector(0, 0, 10), white)}, Colour(0.5, 0.5, 0.5));
+    requireColour(shader.shade(hit, bright), 1.5, 1.5, 1.5);
+}
+
+TEST_CASE("Flat shading ignores ambient light") {
+    const FlatShader shader(Colour(0.3, 0.6, 0.9));
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
+    const FakeShadingContext ambientOnly(std::vector<Light>{}, Colour(0.5, 0.5, 0.5));
+    requireColour(shader.shade(hit, ambientOnly), 0.3, 0.6, 0.9);
+}
+
+TEST_CASE("Scene ambient lights the side of a sphere facing away from the light") {
+    Scene scene(Light(Vector(0, 0, 100), white));
+    scene.setAmbient(Colour(0.1, 0.1, 0.1));
+    scene.add(std::make_unique<Sphere>(
+        Vector(0, 0, 5), 1, std::make_shared<LambertShader>(Colour(1, 0.5, 0))));
+    requireColour(Tracer(scene, black).trace(Ray(origin, forward), 0), 0.1, 0.05, 0);
 }
 
 TEST_CASE("Tracer exposes every scene light to materials") {

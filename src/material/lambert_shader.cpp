@@ -30,7 +30,9 @@ Colour LambertShader::shade(
     const Hit& hit,
     const ShadingContext& context
 ) const {
-    Colour received(0, 0, 0);
+    // Ambient light reaches every point; direct light depends on the angle to each light.
+    // No clamping here: savers clamp when the image is written.
+    Colour received = context.ambient();
     for (const Light& light : context.lights()) {
         received = received + diffuse(hit, light);
     }
