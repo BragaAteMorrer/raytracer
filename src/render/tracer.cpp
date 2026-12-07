@@ -3,15 +3,14 @@
 #include "geometry/hit.h"
 
 Tracer::Tracer(const Scene& scene, int depth)
-    : _scene(scene), _lights{scene.light()}, _depth(depth) {}
+    : _scene(scene), _depth(depth) {}
 
 const std::vector<Light>& Tracer::lights() const {
-    return _lights;
+    return _scene.lights();
 }
 
-// No ambient term yet: added with ambient lighting (plan step 7).
 Colour Tracer::ambient() const {
-    return Colour(0, 0, 0);
+    return _scene.ambient();
 }
 
 // Nothing casts shadows yet: shadow rays arrive in plan step 8.

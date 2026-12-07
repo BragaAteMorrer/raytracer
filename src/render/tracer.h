@@ -18,6 +18,5 @@ public:
 
 private:
     const Scene& _scene;
-    std::vector<Light> _lights;
     int _depth;
 };

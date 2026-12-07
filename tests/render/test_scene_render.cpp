@@ -81,7 +81,7 @@ TEST_CASE("Scene selects the nearest shape in either insertion order") {
         const auto hit = scene.nearestHit(Ray(origin, forward));
         REQUIRE(hit);
         requireNear(hit->t, 4);
-        requireNear(scene.light().position().z(), -4);
+        requireNear(scene.lights().front().position().z(), -4);
     }
 }
 

@@ -46,11 +46,33 @@ TEST_CASE("Lambert is black when there are no lights") {
     requireColour(grey.shade(hit, FakeShadingContext(std::vector<Light>{})), 0, 0, 0);
 }
 
-TEST_CASE("Tracer exposes the scene light to materials") {
-    const Scene scene(Light(Vector(1, 2, 3), white));
+TEST_CASE("Tracer exposes every scene light to materials") {
+    Scene scene(Light(Vector(1, 2, 3), white));
+    scene.addLight(Light(Vector(4, 5, 6), white));
     const Tracer tracer(scene);
-    REQUIRE(tracer.lights().size() == 1);
-    CHECK(tracer.lights().front().position().z() == 3);
+    REQUIRE(tracer.lights().size() == 2);
+    CHECK(tracer.lights()[0].position().z() == 3);
+    CHECK(tracer.lights()[1].position().z() == 6);
+}
+
+TEST_CASE("Tracer exposes the scene ambient to materials") {
+    Scene scene;
+    scene.setAmbient(Colour(0.1, 0.1, 0.2));
+    CHECK(approxEqual(Tracer(scene).ambient(), Colour(0.1, 0.1, 0.2)));
+}
+
+TEST_CASE("A second scene light brightens Lambert without changing the material") {
+    const Ray ray(origin, forward);
+    Scene scene(Light(Vector(0, 0, -10), Colour(0.25, 0, 0)));
+    scene.add(std::make_unique<Sphere>(
+        Vector(0, 0, 5), 1, std::make_shared<LambertShader>(white)));
+    const Colour oneLight = Tracer(scene).trace(ray, 0);
+
+    scene.addLight(Light(Vector(0, 0, -10), Colour(0.5, 0, 0)));
+    const Colour twoLights = Tracer(scene).trace(ray, 0);
+
+    requireColour(oneLight, 0.25, 0, 0);
+    requireColour(twoLights, 0.75, 0, 0);
 }
 
 TEST_CASE("Tracer returns black when a ray hits nothing") {
