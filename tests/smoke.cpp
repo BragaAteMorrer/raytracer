@@ -15,6 +15,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <memory>
+#include <numbers>
 #include <vector>
 
 void check(bool ok, const char* message) { if (!ok) throw std::runtime_error(message); }
@@ -47,7 +48,8 @@ int main() {
         check(floor.has_value(),"Plane hit missing"); expectNear(floor->t,1);
         Scene scene(Light(Vector(0,0,-1), Colour(1,1,1)));
         scene.add(std::make_unique<Sphere>(Vector(0,0,6),5,red));
-        Camera camera(Vector(0,0,-1),Vector(0,0,0),5);
+        // A 5-unit-wide screen one unit ahead on a 5x3 image: half-height 1.5.
+        Camera camera(Vector(0,0,-1),Vector(0,0,0),Vector(0,1,0),2*std::atan(1.5)*180/std::numbers::pi);
         expectNear(camera.rayThroughPixel(0,2,5,3).direction().z(),1);
         const SolidBackground black(Colour(0,0,0));
         const auto image = camera.render(Tracer(scene,black),5,3);

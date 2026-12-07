@@ -15,7 +15,8 @@
 
 int main() {
     try {
-        const Camera camera(Vector(0, 0, -1), Vector(0, 0, 0), 2);
+        // Eye 1.2 up, looking level (horizon mid-image), 50 degree vertical view.
+        const Camera camera(Vector(0, 1.2, -6), Vector(0, 1.2, 0), Vector(0, 1, 0), 50);
         Scene scene(Light(Vector(-10, 10, -10), Colour(1, 1, 1)));
         scene.setAmbient(Colour(0.08, 0.08, 0.08));
         scene.add(std::make_unique<Sphere>(
@@ -28,7 +29,7 @@ int main() {
         scene.add(std::make_unique<Triangle>(
             Vector(5,-3,8), Vector(5,4,8), Vector(9,-3,8), std::make_shared<LambertShader>(Colour(0.1,0.5,1))));
         const SolidBackground sky(Colour(0.44, 0.62, 0.85));
-        const Image image = camera.render(Tracer(scene, sky), 400, 300);
+        const Image image = camera.render(Tracer(scene, sky), 640, 360);
         PngSaver().save(image, "image.png");
         JpegSaver().save(image, "image.jpg");
         std::cout << "image.png\nimage.jpg\n";

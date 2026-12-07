@@ -5,6 +5,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include <memory>
+#include <numbers>
 #include <utility>
 
 #include "geometry/plane.h"
@@ -20,6 +21,15 @@ namespace {
 const auto red = std::make_shared<LambertShader>(Colour(1, 0, 0));
 const Vector forward(0, 0, 1);
 const Vector origin(0, 0, 0);
+
+// The screen camera these tests were first written for: a screen screenWidth
+// wide, one unit in front of the eye at (0, 0, -1). The same rays come from
+// the field of view whose half-height matches that screen on this image.
+Camera screenCamera(double screenWidth, int width, int height) {
+    const double halfHeight = screenWidth * height / (2.0 * width);
+    return Camera(Vector(0, 0, -1), origin, Vector(0, 1, 0),
+                  2 * std::atan(halfHeight) * 180 / std::numbers::pi);
+}
 
 void requireNear(double actual, double expected) {
     REQUIRE_THAT(actual, WithinAbs(expected, 1e-10));
@@ -100,7 +110,7 @@ TEST_CASE("Lambert shading scales every channel and clamps negative light") {
 }
 
 TEST_CASE("Camera renders the independently calculated shaded plus") {
-    const Camera camera(Vector(0, 0, -1), origin, 5);
+    const Camera camera = screenCamera(5, 5, 3);
     const Vector topLeft = camera.rayThroughPixel(0, 0, 5, 3).direction();
     requireNear(topLeft.x(), -2);
     requireNear(topLeft.y(), 1);
@@ -125,7 +135,7 @@ TEST_CASE("Camera renders the independently calculated shaded plus") {
 }
 
 TEST_CASE("Camera shows the background wherever the scene is empty") {
-    const Camera camera(Vector(0, 0, -1), origin, 5);
+    const Camera camera = screenCamera(5, 4, 3);
     const Scene empty;
     const SolidBackground sky(Colour(0.44, 0.62, 0.85));
     const Image image = camera.render(Tracer(empty, sky), 4, 3);
@@ -149,20 +159,20 @@ TEST_CASE("Camera asks its ray tracer once per pixel, at depth zero") {
     };
 
     const RecordingTracer tracer;
-    const Image image = Camera(Vector(0, 0, -1), origin, 5).render(tracer, 4, 3);
+    const Image image = screenCamera(5, 4, 3).render(tracer, 4, 3);
     CHECK(tracer.calls == 12);
     CHECK(tracer.nonPrimary == 0);
     CHECK(approxEqual(image.pixel(3, 2), Colour(0.5, 0.25, 0.125)));
 }
 
 TEST_CASE("Camera rays pass through pixel centres on odd and even grids") {
-    const Camera oddGrid(Vector(0, 0, -1), origin, 5);
+    const Camera oddGrid = screenCamera(5, 5, 3);
     const Vector bottomLeft = oddGrid.rayThroughPixel(0, 2, 5, 3).direction();
     requireNear(bottomLeft.x(), -2);
     requireNear(bottomLeft.y(), -1);
     requireNear(bottomLeft.z(), 1);
 
-    const Camera evenGrid(Vector(0, 0, -1), origin, 2);
+    const Camera evenGrid = screenCamera(2, 512, 256);
     const Vector topRight = evenGrid.rayThroughPixel(511, 0, 512, 256).direction();
     requireNear(topRight.x(), 511.0 / 512);
     requireNear(topRight.y(), 255.0 / 512);
