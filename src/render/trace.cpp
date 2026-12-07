@@ -1,9 +1,7 @@
 #include "render/trace.h"
 
+#include "render/tracer.h"
+
 Colour trace(const Ray& ray, const Scene& scene) {
-    const auto hit = scene.nearestHit(ray);
-    if (!hit) {
-        return Colour(0, 0, 0);
-    }
-    return hit->material->shade(*hit, scene.light());
+    return Tracer(scene).trace(ray, 0);
 }

@@ -10,6 +10,7 @@
 #include "geometry/plane.h"
 #include "geometry/sphere.h"
 #include "render/camera.h"
+#include "render/fake_shading_context.h"
 
 using Catch::Matchers::WithinAbs;
 
@@ -88,12 +89,12 @@ TEST_CASE("Lambert shading scales every channel and clamps negative light") {
     const LambertShader orange(Colour(1, 0.5, 0.25));
     const Hit hit{1, origin, Vector(0, 0, -1), nullptr, forward};
     const Colour lit = orange.shade(hit,
-        Light(Vector(0.6, 0, -0.8), Colour(1, 1, 1)));
+        FakeShadingContext(Light(Vector(0.6, 0, -0.8), Colour(1, 1, 1))));
     requireNear(lit.r(), 0.8);
     requireNear(lit.g(), 0.4);
     requireNear(lit.b(), 0.2);
-    requireNear(orange.shade(hit, Light(forward, Colour(1, 1, 1))).r(), 0);
-    requireNear(orange.shade(hit, Light(Vector(1, 0, 0), Colour(1, 1, 1))).r(), 0);
+    requireNear(orange.shade(hit, FakeShadingContext(Light(forward, Colour(1, 1, 1)))).r(), 0);
+    requireNear(orange.shade(hit, FakeShadingContext(Light(Vector(1, 0, 0), Colour(1, 1, 1)))).r(), 0);
 }
 
 TEST_CASE("Camera renders the independently calculated shaded plus") {
@@ -142,11 +143,13 @@ TEST_CASE("Flat shader is independent of lighting direction") {
     const Vector normal(0, 0, 1);
 
     const Colour front = shader.shade(
-        Hit{1, origin, normal, nullptr, forward}, Light(Vector(0, 0, 1), Colour(1, 1, 1))
+        Hit{1, origin, normal, nullptr, forward},
+        FakeShadingContext(Light(Vector(0, 0, 1), Colour(1, 1, 1)))
     );
 
     const Colour back = shader.shade(
-        Hit{1, origin, normal, nullptr, forward}, Light(Vector(0, 0, -1), Colour(1, 1, 1))
+        Hit{1, origin, normal, nullptr, forward},
+        FakeShadingContext(Light(Vector(0, 0, -1), Colour(1, 1, 1)))
     );
 
     CHECK(front.r() == 0.8);
@@ -194,7 +197,7 @@ TEST_CASE("Lambert shader respects point light colour") {
         Colour(0.5, 0.25, 1)
     );
 
-    const Colour result = shader.shade(hit, light);
+    const Colour result = shader.shade(hit, FakeShadingContext(light));
 
     requireNear(result.r(), 0.4);
     requireNear(result.g(), 0.15);
@@ -210,8 +213,8 @@ TEST_CASE("Point light direction depends on hit position") {
         1, Vector(1, 0, 0), Vector(0, 0, 1), nullptr, forward
     };
 
-    requireNear(shader.shade(first, light).r(), 1);
-    requireNear(shader.shade(second, light).r(),
+    requireNear(shader.shade(first, FakeShadingContext(light)).r(), 1);
+    requireNear(shader.shade(second, FakeShadingContext(light)).r(),
                 1.0 / std::sqrt(2.0));
 }
 
@@ -220,7 +223,7 @@ TEST_CASE("Coincident light and hit produce finite black") {
     const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
     const Light light(origin, Colour(1, 1, 1));
 
-    const Colour result = shader.shade(hit, light);
+    const Colour result = shader.shade(hit, FakeShadingContext(light));
 
     CHECK(result.r() == 0);
     CHECK(result.g() == 0);

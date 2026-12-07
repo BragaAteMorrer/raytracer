@@ -5,7 +5,7 @@ FlatShader::FlatShader(const Colour& colour)
 
 Colour FlatShader::shade(
     const Hit&,
-    const Light&
+    const ShadingContext&
 ) const {
     return _colour;
 }

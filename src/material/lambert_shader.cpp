@@ -1,17 +1,13 @@
 #include "material/lambert_shader.h"
 #include "geometry/hit.h"
-#include "light/light.h"
+#include "render/shading_context.h"
 
 #include <algorithm>
 #include <cmath>
 
-LambertShader::LambertShader(const Colour& colour)
-    : _colour(colour) {}
-
-Colour LambertShader::shade(
-    const Hit& hit,
-    const Light& light
-) const {
+namespace {
+// Diffuse light arriving at the hit from one point light, before surface colour.
+Colour diffuse(const Hit& hit, const Light& light) {
     const Vector offset = light.position() - hit.point;
     const double length = offset.length();
 
@@ -23,12 +19,20 @@ Colour LambertShader::shade(
     const double intensity = std::clamp(
         hit.normal.dot(direction), 0.0, 1.0
     );
+    return intensity * light.colour();
+}
+}
 
-    const Colour lightColour = light.colour();
+LambertShader::LambertShader(const Colour& colour)
+    : _colour(colour) {}
 
-    return Colour(
-        intensity * _colour.r() * lightColour.r(),
-        intensity * _colour.g() * lightColour.g(),
-        intensity * _colour.b() * lightColour.b()
-    );
+Colour LambertShader::shade(
+    const Hit& hit,
+    const ShadingContext& context
+) const {
+    Colour received(0, 0, 0);
+    for (const Light& light : context.lights()) {
+        received = received + diffuse(hit, light);
+    }
+    return _colour * received;
 }

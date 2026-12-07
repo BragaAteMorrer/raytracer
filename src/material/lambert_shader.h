@@ -8,7 +8,7 @@ public:
 
     Colour shade(
         const Hit& hit,
-        const Light& light
+        const ShadingContext& context
     ) const override;
 
 private:

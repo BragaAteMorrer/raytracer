@@ -5,7 +5,7 @@
 #include "math/vector.h"
 
 struct Hit;
-class Light;
+class ShadingContext;
 
 class Material {
 public:
@@ -13,7 +13,7 @@ public:
 
     virtual Colour shade(
         const Hit& hit,
-        const Light& light
+        const ShadingContext& context
     ) const = 0;
 };
 
