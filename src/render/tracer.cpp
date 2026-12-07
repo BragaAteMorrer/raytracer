@@ -48,3 +48,7 @@ Colour Tracer::trace(const Ray& ray, int depth) const {
 int Tracer::depth() const {
     return _depth;
 }
+
+bool Tracer::canTraceDeeper() const {
+    return _depth < _maxDepth;
+}

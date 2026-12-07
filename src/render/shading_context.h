@@ -16,4 +16,6 @@ public:
     virtual bool occluded(const Vector& from, const Vector& to) const = 0;
     // Recursion depth of the hit being shaded; primary rays are depth 0.
     virtual int depth() const = 0;
+    // False at the maximum depth: a material must not trace further rays.
+    virtual bool canTraceDeeper() const = 0;
 };

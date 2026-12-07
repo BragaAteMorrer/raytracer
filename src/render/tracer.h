@@ -22,6 +22,7 @@ public:
     // Rays deeper than the maximum depth contribute black, which ends recursion.
     Colour trace(const Ray& ray, int depth) const override;
     int depth() const override;
+    bool canTraceDeeper() const override;
 
 private:
     Tracer(const Scene& scene, const Background& background, int maxDepth, int depth);

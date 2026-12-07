@@ -146,6 +146,25 @@ TEST_CASE("Tracer traces up to its maximum depth and returns black beyond it") {
     requireColour(tracer.trace(Ray(origin, -forward), 3), 0, 0, 0);
 }
 
+TEST_CASE("Tracer lets materials trace deeper only below the maximum depth") {
+    class DeeperProbe final : public Material {
+    public:
+        Colour shade(const Hit&, const ShadingContext& context) const override {
+            return context.canTraceDeeper() ? Colour(1, 1, 1) : Colour(0, 0, 0);
+        }
+    };
+    Scene scene(Light(origin, white));
+    scene.add(std::make_unique<Sphere>(Vector(0, 0, 5), 1, std::make_shared<DeeperProbe>()));
+    const Tracer tracer(scene, sky, 2);
+    CHECK(tracer.canTraceDeeper());
+    requireColour(tracer.trace(Ray(origin, forward), 1), 1, 1, 1);
+    requireColour(tracer.trace(Ray(origin, forward), 2), 0, 0, 0);
+}
+
+TEST_CASE("Tracer uses a maximum depth of 5 by default") {
+    CHECK(Tracer::defaultMaxDepth == 5);
+}
+
 TEST_CASE("Tracer rejects a negative maximum depth") {
     const Scene scene;
     CHECK_THROWS_AS(Tracer(scene, sky, -1), std::invalid_argument);

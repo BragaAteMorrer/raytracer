@@ -12,8 +12,10 @@ public:
     explicit FakeShadingContext(std::vector<Light> lights,
                                 const Colour& ambient = Colour(0, 0, 0),
                                 const Colour& traced = Colour(0, 0, 0),
-                                int depth = 0)
-        : _lights(std::move(lights)), _ambient(ambient), _traced(traced), _depth(depth) {}
+                                int depth = 0,
+                                int maxDepth = 5)
+        : _lights(std::move(lights)), _ambient(ambient), _traced(traced),
+          _depth(depth), _maxDepth(maxDepth) {}
 
     explicit FakeShadingContext(const Light& light)
         : FakeShadingContext(std::vector<Light>{light}) {}
@@ -23,6 +25,10 @@ public:
 
     // Where the most recent shadow query started.
     std::optional<Vector> lastShadowOrigin() const { return _lastShadowOrigin; }
+
+    // The most recent secondary ray, and the depth it was traced at.
+    std::optional<Ray> lastTracedRay() const { return _lastTracedRay; }
+    std::optional<int> lastTracedDepth() const { return _lastTracedDepth; }
 
     const std::vector<Light>& lights() const override { return _lights; }
     Colour ambient() const override { return _ambient; }
@@ -35,14 +41,22 @@ public:
         }
         return false;
     }
-    Colour trace(const Ray&, int) const override { return _traced; }
+    Colour trace(const Ray& ray, int depth) const override {
+        _lastTracedRay = ray;
+        _lastTracedDepth = depth;
+        return _traced;
+    }
     int depth() const override { return _depth; }
+    bool canTraceDeeper() const override { return _depth < _maxDepth; }
 
 private:
     std::vector<Light> _lights;
     Colour _ambient;
     Colour _traced;
     int _depth;
+    int _maxDepth;
     std::vector<Vector> _blocked;
     mutable std::optional<Vector> _lastShadowOrigin;
+    mutable std::optional<Ray> _lastTracedRay;
+    mutable std::optional<int> _lastTracedDepth;
 };

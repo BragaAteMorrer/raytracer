@@ -1,4 +1,5 @@
 #include "material/lambert_shader.h"
+#include "material/reflective_material.h"
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -20,7 +21,9 @@ int main() {
         scene.add(std::make_unique<Sphere>(
             Vector(0, 0, 9), 5, std::make_shared<LambertShader>(Colour(1, 0, 0))));
         scene.add(std::make_unique<Plane>(
-            Vector(0, -5, 0), Vector(0, 1, 0), std::make_shared<LambertShader>(Colour(0.8, 0.8, 0.8))));
+            Vector(0, -5, 0), Vector(0, 1, 0),
+            std::make_shared<ReflectiveMaterial>(
+                std::make_shared<LambertShader>(Colour(0.6, 0.6, 0.6)), 0.4)));
 
         scene.add(std::make_unique<Triangle>(
             Vector(5,-3,8), Vector(5,4,8), Vector(9,-3,8), std::make_shared<LambertShader>(Colour(0.1,0.5,1))));
