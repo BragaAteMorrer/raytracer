@@ -39,3 +39,7 @@ Triangle Triangle::transformed(const Transform& transform) const {
     return Triangle(transform.apply(_a), transform.apply(_a + _edge1),
                     transform.apply(_a + _edge2), _material);
 }
+
+std::array<Vector, 3> Triangle::vertices() const {
+    return {_a, _a + _edge1, _a + _edge2};
+}
