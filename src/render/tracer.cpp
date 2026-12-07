@@ -1,8 +1,10 @@
 #include "render/tracer.h"
 
+#include <cmath>
 #include <stdexcept>
 
 #include "geometry/hit.h"
+#include "geometry/surface_offset.h"
 
 Tracer::Tracer(const Scene& scene, const Background& background, int maxDepth)
     : Tracer(scene, background, maxDepth, 0) {}
@@ -22,9 +24,14 @@ Colour Tracer::ambient() const {
     return _scene.ambient();
 }
 
-// Nothing casts shadows yet: shadow rays arrive in plan step 8.
-bool Tracer::occluded(const Vector&, const Vector&) const {
-    return false;
+bool Tracer::occluded(const Vector& from, const Vector& to) const {
+    const Vector offset = to - from;
+    const double distance = offset.length();
+    if (!std::isfinite(distance) || distance <= surfaceEpsilon) {
+        return false;
+    }
+    const auto blocker = _scene.nearestHit(Ray(from, (1.0 / distance) * offset));
+    return blocker && blocker->t > surfaceEpsilon && blocker->t < distance;
 }
 
 Colour Tracer::trace(const Ray& ray, int depth) const {

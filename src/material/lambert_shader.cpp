@@ -1,5 +1,6 @@
 #include "material/lambert_shader.h"
 #include "geometry/hit.h"
+#include "geometry/surface_offset.h"
 #include "render/shading_context.h"
 
 #include <algorithm>
@@ -30,11 +31,14 @@ Colour LambertShader::shade(
     const Hit& hit,
     const ShadingContext& context
 ) const {
-    // Ambient light reaches every point; direct light depends on the angle to each light.
-    // No clamping here: savers clamp when the image is written.
+    // Ambient light reaches every point; direct light depends on the angle to each
+    // light that is not blocked. No clamping here: savers clamp when the image is written.
+    const Vector shadowOrigin = offsetFromSurface(hit);
     Colour received = context.ambient();
     for (const Light& light : context.lights()) {
-        received = received + diffuse(hit, light);
+        if (!context.occluded(shadowOrigin, light.position())) {
+            received = received + diffuse(hit, light);
+        }
     }
     return _colour * received;
 }

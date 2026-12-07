@@ -1,11 +1,12 @@
 #pragma once
 
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "render/shading_context.h"
 
-// Test double: every light is visible, ambient and traced colours are fixed.
+// Test double: ambient and traced colours are fixed; lights are visible unless blocked.
 class FakeShadingContext final : public ShadingContext {
 public:
     explicit FakeShadingContext(std::vector<Light> lights,
@@ -17,9 +18,23 @@ public:
     explicit FakeShadingContext(const Light& light)
         : FakeShadingContext(std::vector<Light>{light}) {}
 
+    // Report the light at this position as hidden from every point.
+    void block(const Vector& lightPosition) { _blocked.push_back(lightPosition); }
+
+    // Where the most recent shadow query started.
+    std::optional<Vector> lastShadowOrigin() const { return _lastShadowOrigin; }
+
     const std::vector<Light>& lights() const override { return _lights; }
     Colour ambient() const override { return _ambient; }
-    bool occluded(const Vector&, const Vector&) const override { return false; }
+    bool occluded(const Vector& from, const Vector& to) const override {
+        _lastShadowOrigin = from;
+        for (const Vector& blocked : _blocked) {
+            if ((blocked - to).length() == 0.0) {
+                return true;
+            }
+        }
+        return false;
+    }
     Colour trace(const Ray&, int) const override { return _traced; }
     int depth() const override { return _depth; }
 
@@ -28,4 +43,6 @@ private:
     Colour _ambient;
     Colour _traced;
     int _depth;
+    std::vector<Vector> _blocked;
+    mutable std::optional<Vector> _lastShadowOrigin;
 };

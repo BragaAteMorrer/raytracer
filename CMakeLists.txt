@@ -17,6 +17,7 @@ add_library(raytracer_core
     src/colour/colour.cpp
     src/light/light.cpp
     src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp
+    src/geometry/surface_offset.cpp
     src/image/image.cpp src/material/flat_shader.cpp src/material/lambert_shader.cpp src/scene/scene.cpp
     src/render/camera.cpp src/render/tracer.cpp src/output/png_saver.cpp src/output/jpeg_saver.cpp)
 target_include_directories(raytracer_core PUBLIC src)
