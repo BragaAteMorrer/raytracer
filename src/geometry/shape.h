@@ -9,6 +9,7 @@ class Shape {
 public:
     virtual ~Shape() = default;
 
-    // Return the nearest hit with t > 0 and a unit surface normal.
+    // Return the nearest hit with t > 0, a unit surface normal
+    // and the ray's direction as the incoming vector.
     virtual std::optional<Hit> hit(const Ray& ray) const = 0;
 };

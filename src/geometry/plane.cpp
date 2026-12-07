@@ -25,5 +25,5 @@ std::optional<Hit> Plane::hit(const Ray& ray) const {
     if (t <= 0.0) {
         return std::nullopt;
     }
-    return Hit{t, ray.at(t), _normal, _material};
+    return Hit{t, ray.at(t), _normal, _material, ray.direction()};
 }

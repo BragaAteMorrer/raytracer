@@ -26,5 +26,5 @@ std::optional<Hit> Triangle::hit(const Ray& ray) const {
     if (v < 0 || u + v > 1) return std::nullopt;
     const double t = _edge2.dot(q) / det;
     if (!std::isfinite(t) || t <= 0) return std::nullopt;
-    return Hit{t, ray.at(t), _normal, _material};
+    return Hit{t, ray.at(t), _normal, _material, direction};
 }

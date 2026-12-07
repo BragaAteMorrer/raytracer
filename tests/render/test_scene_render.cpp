@@ -86,7 +86,7 @@ TEST_CASE("Scene selects the nearest shape in either insertion order") {
 
 TEST_CASE("Lambert shading scales every channel and clamps negative light") {
     const LambertShader orange(Colour(1, 0.5, 0.25));
-    const Hit hit{1, origin, Vector(0, 0, -1), nullptr};
+    const Hit hit{1, origin, Vector(0, 0, -1), nullptr, forward};
     const Colour lit = orange.shade(hit,
         Light(Vector(0.6, 0, -0.8), Colour(1, 1, 1)));
     requireNear(lit.r(), 0.8);
@@ -142,11 +142,11 @@ TEST_CASE("Flat shader is independent of lighting direction") {
     const Vector normal(0, 0, 1);
 
     const Colour front = shader.shade(
-        Hit{1, origin, normal, nullptr}, Light(Vector(0, 0, 1), Colour(1, 1, 1))
+        Hit{1, origin, normal, nullptr, forward}, Light(Vector(0, 0, 1), Colour(1, 1, 1))
     );
 
     const Colour back = shader.shade(
-        Hit{1, origin, normal, nullptr}, Light(Vector(0, 0, -1), Colour(1, 1, 1))
+        Hit{1, origin, normal, nullptr, forward}, Light(Vector(0, 0, -1), Colour(1, 1, 1))
     );
 
     CHECK(front.r() == 0.8);
@@ -187,7 +187,7 @@ TEST_CASE("Point light stores its position and colour") {
 
 TEST_CASE("Lambert shader respects point light colour") {
     const LambertShader shader(Colour(0.8, 0.6, 0.4));
-    const Hit hit{1, origin, Vector(0, 0, 1), nullptr};
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
 
     const Light light(
         Vector(0, 0, 10),
@@ -205,9 +205,9 @@ TEST_CASE("Point light direction depends on hit position") {
     const LambertShader shader(Colour(1, 1, 1));
     const Light light(Vector(0, 0, 1), Colour(1, 1, 1));
 
-    const Hit first{1, origin, Vector(0, 0, 1), nullptr};
+    const Hit first{1, origin, Vector(0, 0, 1), nullptr, forward};
     const Hit second{
-        1, Vector(1, 0, 0), Vector(0, 0, 1), nullptr
+        1, Vector(1, 0, 0), Vector(0, 0, 1), nullptr, forward
     };
 
     requireNear(shader.shade(first, light).r(), 1);
@@ -217,7 +217,7 @@ TEST_CASE("Point light direction depends on hit position") {
 
 TEST_CASE("Coincident light and hit produce finite black") {
     const LambertShader shader(Colour(1, 1, 1));
-    const Hit hit{1, origin, Vector(0, 0, 1), nullptr};
+    const Hit hit{1, origin, Vector(0, 0, 1), nullptr, forward};
     const Light light(origin, Colour(1, 1, 1));
 
     const Colour result = shader.shade(hit, light);

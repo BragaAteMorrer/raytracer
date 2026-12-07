@@ -33,5 +33,5 @@ std::optional<Hit> Sphere::hit(const Ray& ray) const {
         return std::nullopt;
     }
     const Vector point = ray.at(t);
-    return Hit{t, point, (1.0 / _radius) * (point - _centre), _material};
+    return Hit{t, point, (1.0 / _radius) * (point - _centre), _material, direction};
 }
