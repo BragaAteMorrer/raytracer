@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(JPEG REQUIRED)
+find_package(nlohmann_json 3.11 REQUIRED)
 add_library(lodepng STATIC
     third_party/lodepng/lodepng.cpp
 )
@@ -14,11 +15,11 @@ target_include_directories(lodepng PUBLIC
 
 add_library(raytracer_core
     src/light/light.cpp
-    src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp
-    src/image/image.cpp src/material/flat_shader.cpp src/material/lambert_shader.cpp src/scene/scene.cpp
+    src/math/vector.cpp src/geometry/sphere.cpp src/geometry/plane.cpp src/geometry/triangle.cpp src/geometry/mesh.cpp
+    src/image/image.cpp src/material/flat_shader.cpp src/material/lambert_shader.cpp src/scene/scene.cpp src/scene/scene_loader.cpp
     src/render/camera.cpp src/render/trace.cpp src/output/png_saver.cpp src/output/jpeg_saver.cpp)
 target_include_directories(raytracer_core PUBLIC src)
-target_link_libraries(raytracer_core PRIVATE lodepng PUBLIC JPEG::JPEG)
+target_link_libraries(raytracer_core PRIVATE lodepng nlohmann_json::nlohmann_json PUBLIC JPEG::JPEG)
 if(MSVC)
     target_compile_options(raytracer_core PRIVATE /W4)
 else()

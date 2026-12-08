@@ -9,9 +9,20 @@
 #include "geometry/sphere.h"
 #include "output/png_saver.h"
 #include "render/camera.h"
+#include "scene/scene_loader.h"
+#include <string>
 
-int main() {
+int main(int argc, char** argv) {
     try {
+        if (argc != 1) {
+            if (argc != 4 || std::string(argv[1]) != "--scene") {
+                std::cerr << "Usage: raytracer [--scene scene.json output.png]\n";
+                return 2;
+            }
+            auto loaded = loadScene(argv[2]);
+            PngSaver().save(loaded.camera.render(loaded.scene, loaded.width, loaded.height), argv[3]);
+            return 0;
+        }
         const Camera camera(Vector(0, 0, -1), Vector(0, 0, 0), 2);
         Scene scene(Light(Vector(-10, 10, -10), Colour(1, 1, 1)));
         scene.add(std::make_unique<Sphere>(

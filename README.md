@@ -3,7 +3,7 @@
 A small C++20 ray tracer: a pinhole camera, sphere, plane and triangle intersections, nearest-hit selection, polymorphic shading strategies, point lighting and PNG/JPEG output.
 
 ## Run
-Open in the Dev Container, or on Debian/Ubuntu install `cmake`, `make`, a C++ compiler, `libpng-dev`, `libjpeg-dev` and Catch2 v3. Then:
+Open in the Dev Container, or on Debian/Ubuntu install `cmake`, `make`, a C++ compiler, `libpng-dev`, `libjpeg-dev`, `nlohmann-json3-dev` and Catch2 v3. Then:
 
 ```sh
 make build
@@ -33,3 +33,13 @@ Triangle implements the existing Shape interface using Moller–Trumbore interse
 - Independent PNG decoding tests using libpng.
 
 See ADRs 0010 and 0011 for the proposed decisions.
+
+## M3 — distributed rendering foundation (provisional)
+
+Directional sunlight, hard shadows, ambient light, background, mirror recursion, OBJ meshes with a per-mesh BVH, JSON scenes and global-coordinate tile rendering are available. The final RFC may require adjustments. Build in the updated dev container, then render the client's scene locally:
+
+```sh
+./build/raytracer --scene /path/to/raytracer-rfc/client/set-1/set.json set.png
+```
+
+This is not yet a distributed worker/controller. See proposed ADRs 0012 and 0013 for assumptions and limitations.
