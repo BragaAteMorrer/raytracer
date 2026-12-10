@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <iostream>
 #include <limits>
 #include <numbers>
 #include <regex>
@@ -45,8 +46,10 @@ void fields(const Json& j, std::initializer_list<std::string> required,
     std::set<std::string> allowed(required);
     allowed.insert(optional.begin(), optional.end());
     for(const auto& key:required) if(!j.contains(key)) fail(name+"."+key+": required");
-    if(!newer) for(auto it=j.begin();it!=j.end();++it)
-        if(!allowed.contains(it.key())) fail(name+"."+it.key()+": unknown field");
+    for(auto it=j.begin();it!=j.end();++it) if(!allowed.contains(it.key())) {
+        if(!newer) fail(name+"."+it.key()+": unknown field");
+        std::cerr<<"warning: "<<name<<"."<<it.key()<<": ignored newer-minor field\n";
+    }
 }
 Vector vector(const Json& j, bool newer, const std::string& name) {
     fields(j,{"x","y","z"},{},newer,name);

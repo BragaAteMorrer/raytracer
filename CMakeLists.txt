@@ -75,3 +75,8 @@ if(BUILD_TESTING)
   add_test(NAME rfc_tcp_integration COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/distributed/integration.py $<TARGET_FILE:controller> $<TARGET_FILE:worker> $<TARGET_FILE:rfc_compare>)
   set_tests_properties(rfc_tcp_integration PROPERTIES TIMEOUT 65)
 endif()
+
+if(BUILD_TESTING)
+  target_sources(raytracer_tests PRIVATE tests/distributed/test_rfc_rules.cpp)
+  target_link_libraries(raytracer_tests PRIVATE raytracer_distributed)
+endif()
