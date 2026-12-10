@@ -6,7 +6,9 @@
 
 #include "background/solid_background.h"
 #include "mesh/obj_mesh_loader.h"
+#ifdef RAYTRACER_HAS_JPEG
 #include "output/jpeg_saver.h"
+#endif
 #include "output/png_saver.h"
 #include "render/parallel_render.h"
 #include "render/tracer.h"
@@ -29,8 +31,11 @@ int main() {
             renderer.render(demoCamera(), Tracer(scene, sky), demoWidth, demoHeight);
 
         PngSaver().save(image, "image.png");
+        std::cout << "image.png\n";
+#ifdef RAYTRACER_HAS_JPEG
         JpegSaver().save(image, "image.jpg");
-        std::cout << "image.png\nimage.jpg\n";
+        std::cout << "image.jpg\n";
+#endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

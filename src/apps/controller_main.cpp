@@ -18,7 +18,9 @@
 #include "distributed/tile_canvas.h"
 #include "distributed/tile_scheduler.h"
 #include "net/tcp_peer_server.h"
+#ifdef RAYTRACER_HAS_JPEG
 #include "output/jpeg_saver.h"
+#endif
 #include "output/png_saver.h"
 #include "scenes/demo_view.h"
 
@@ -107,8 +109,11 @@ int main(int argc, char** argv) {
 
         const bool complete = controller.run(stopRequested);
         savePng(canvas.image(), png);
+        std::cout << png << '\n';
+#ifdef RAYTRACER_HAS_JPEG
         JpegSaver().save(canvas.image(), jpg);
-        std::cout << png << '\n' << jpg << '\n';
+        std::cout << jpg << '\n';
+#endif
         return complete ? 0 : 2;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
