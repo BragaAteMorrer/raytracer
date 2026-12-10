@@ -6,6 +6,10 @@
 #include <thread>
 #include <utility>
 
+#include "distributed/message_reader.h"
+#include "distributed/protocol.h"
+#include "distributed/tile_result.h"
+
 Worker::Worker(std::string name, const JobRenderer& renderer, std::ostream& log)
     : _name(std::move(name)), _renderer(renderer), _log(log) {
     if (_name.empty() || _name.find_first_of(" \r\n") != std::string::npos) {

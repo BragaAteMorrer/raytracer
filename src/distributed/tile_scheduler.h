@@ -7,7 +7,9 @@
 #include <string>
 #include <vector>
 
-#include "distributed/protocol.h"
+#include "distributed/messages.h"
+#include "distributed/pixel_codec.h"
+#include "distributed/tile_result.h"
 #include "image/image.h"
 
 // Which worker renders which tile, and what to do when workers fail. It does

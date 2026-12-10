@@ -1,9 +1,13 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <cmath>
 #include <string>
+#include <vector>
 
+#include "distributed/message_reader.h"
+#include "distributed/pixel_codec.h"
 #include "distributed/protocol.h"
+#include "distributed/tile_result.h"
+#include "distributed/test_tiles.h"
 
 namespace {
 std::vector<Message> readAll(const std::string& bytes, std::size_t chunk) {
@@ -16,17 +20,6 @@ std::vector<Message> readAll(const std::string& bytes, std::size_t chunk) {
         }
     }
     return messages;
-}
-
-Image smallTile() {
-    Image tile(3, 2);
-    tile.setPixel(0, 0, Colour(1, 0, 0));
-    tile.setPixel(1, 0, Colour(0, 1, 0));
-    tile.setPixel(2, 0, Colour(0, 0, 1));
-    tile.setPixel(0, 1, Colour(0.5, 0.25, 2));    // clamped to 1
-    tile.setPixel(1, 1, Colour(-1, 0.1, 0.9));    // clamped to 0
-    tile.setPixel(2, 1, Colour(10.0 / 255, 1, 1)); // contains '\n' as a byte
-    return tile;
 }
 }
 
@@ -66,34 +59,6 @@ TEST_CASE("Every message reads back as it was written, however the bytes are cut
     }
 }
 
-TEST_CASE("Pixels are quantised like the PNG saver and come back as byte / 255") {
-    const std::vector<unsigned char> bytes = toRgb8(smallTile());
-    REQUIRE(bytes == std::vector<unsigned char>{255, 0, 0, 0, 255, 0, 0, 0, 255,
-                                                128, 64, 255, 0, 26, 230, 10, 255, 255});
-    const Image back = fromRgb8(bytes, 3, 2);
-    REQUIRE(back.pixel(0, 1).r() == 128 / 255.0);
-    REQUIRE(toRgb8(back) == bytes);
-    REQUIRE_THROWS_AS(fromRgb8(bytes, 2, 2), std::invalid_argument);
-    REQUIRE_THROWS_AS(toByte(std::nan("")), std::invalid_argument);
-}
-
-TEST_CASE("A damaged result is not intact") {
-    ResultMessage result = makeResult(1, smallTile());
-    REQUIRE(intact(result));
-
-    ResultMessage flipped = result;
-    flipped.pixels[4] ^= 1;
-    REQUIRE_FALSE(intact(flipped));
-
-    ResultMessage shortened = result;
-    shortened.pixels.pop_back();
-    REQUIRE_FALSE(intact(shortened));
-
-    ResultMessage resized = result;
-    resized.width = 2;
-    REQUIRE_FALSE(intact(resized));
-}
-
 TEST_CASE("A result's pixels are awaited until they have all arrived") {
     const std::string bytes = encode(makeResult(3, smallTile()));
     MessageReader reader;
@@ -106,6 +71,7 @@ TEST_CASE("A result's pixels are awaited until they have all arrived") {
 
 TEST_CASE("Malformed input is a protocol error") {
     const auto fails = [](const std::string& bytes) {
+        CAPTURE(bytes.substr(0, 40));
         MessageReader reader;
         reader.feed(bytes);
         REQUIRE_THROWS_AS(reader.next(), ProtocolError);
@@ -113,7 +79,7 @@ TEST_CASE("Malformed input is a protocol error") {
     fails("GET / HTTP/1.1\r\n");
     fails("HELLO rt0 bob\n");
     fails("HELLO rt1\n");
-    fails("JOB 1 demo 10 10 5 5 6 1\n");   // outside the image
+    fails("JOB 1 demo 10 10 5 5 6 1\n"); // outside the image
     fails("JOB x demo 10 10 0 0 1 1\n");
     fails("JOB 1 demo 10 10 0 0 1\n");
     fails("RESULT 1 0 1 00000000\n");

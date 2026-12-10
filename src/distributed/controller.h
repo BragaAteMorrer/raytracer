@@ -7,6 +7,7 @@
 #include <ostream>
 #include <string>
 
+#include "distributed/message_reader.h"
 #include "distributed/protocol.h"
 #include "distributed/tile_scheduler.h"
 #include "image/image.h"

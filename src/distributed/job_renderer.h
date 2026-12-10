@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-#include "distributed/protocol.h"
+#include "distributed/messages.h"
 #include "image/image.h"
 #include "render/camera.h"
 #include "render/ray_tracer.h"

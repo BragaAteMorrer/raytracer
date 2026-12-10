@@ -30,12 +30,20 @@ else()
 endif()
 # The render farm (ADR 0012): the protocol and scheduler are portable; the
 # sockets, controller and worker use POSIX and build in the dev container.
-target_sources(raytracer_core PRIVATE
-    src/distributed/protocol.cpp src/distributed/tile_scheduler.cpp src/distributed/job_renderer.cpp)
+add_library(raytracer_distributed
+    src/distributed/checksum.cpp src/distributed/pixel_codec.cpp src/distributed/tile_result.cpp
+    src/distributed/protocol.cpp src/distributed/message_reader.cpp
+    src/distributed/tile_scheduler.cpp src/distributed/job_renderer.cpp)
+target_link_libraries(raytracer_distributed PUBLIC raytracer_core)
+if(MSVC)
+    target_compile_options(raytracer_distributed PRIVATE /W4)
+else()
+    target_compile_options(raytracer_distributed PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 if(NOT WIN32)
     add_library(raytracer_farm src/net/tcp.cpp src/distributed/controller.cpp src/distributed/worker.cpp)
     target_include_directories(raytracer_farm PUBLIC src)
-    target_link_libraries(raytracer_farm PUBLIC raytracer_core)
+    target_link_libraries(raytracer_farm PUBLIC raytracer_distributed)
     target_compile_options(raytracer_farm PRIVATE -Wall -Wextra -Wpedantic)
     add_executable(raytracer_controller src/apps/controller_main.cpp)
     target_link_libraries(raytracer_controller PRIVATE raytracer_farm)
