@@ -65,3 +65,21 @@ TEST_CASE("RFC tile coordinates agree with full-image rendering on a non-uniform
     for(int y=0;y<3;++y)for(int x=0;x<3;++x)for(int channel=0;channel<3;++channel)
         CHECK(tile[(y*3+x)*3+channel]==full[((y+2)*7+x+4)*3+channel]);
 }
+
+TEST_CASE("Secondary intersection threshold skips a near hit but keeps farther geometry") {
+    auto j=base();j["image"]["height"]=1;j["reflections"]=0;
+    j["objects"].push_back({{"type","sphere"},{"position",vec(0,0,1.00005)},{"radius",1.0},
+                           {"material",material(1,1,1,0)}});
+    const auto loaded=loadScene(j,{});
+    const Ray ray(Vector(0,0,0),Vector(0,0,1),1e-4);
+    const auto hit=loaded.scene.nearestHit(ray);
+    REQUIRE(hit);
+    CHECK(hit->t>2.0);
+    j["objects"]=Json::array();
+    j["objects"].push_back({{"type","mesh"},{"position",vec(0,0,0)},{"obj","mesh.obj"},
+                           {"material",material(1,1,1,0)}});
+    const auto mesh=loadScene(j,{{"mesh.obj","v -1 -1 0.00005\nv 1 -1 0.00005\nv 0 1 0.00005\nv -1 -1 2\nv 1 -1 2\nv 0 1 2\nf 1 2 3\nf 4 5 6\n"}});
+    const auto meshHit=mesh.scene.nearestHit(ray);
+    REQUIRE(meshHit);
+    CHECK(meshHit->t==2.0);
+}

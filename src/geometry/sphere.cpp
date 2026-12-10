@@ -28,8 +28,8 @@ std::optional<Hit> Sphere::hit(const Ray& ray) const {
     const double root = std::sqrt(discriminant);
     const double near = (-halfB - root) / a;
     const double far = (-halfB + root) / a;
-    const double t = near > 0.0 ? near : far;
-    if (t <= 0.0) {
+    const double t = near > ray.minT() ? near : far;
+    if (!std::isfinite(t) || t <= ray.minT()) {
         return std::nullopt;
     }
     const Vector point = ray.at(t);

@@ -85,12 +85,12 @@ public:
     Colour shade(const Hit& hit,const ShadingContext& context) const override {
         const auto d=hit.incoming.normalised();
         const auto n=hit.normal.dot(d)>0 ? -hit.normal : hit.normal;
-        const Vector origin=offsetFromSurface(hit);
+        const Vector origin=hit.point;
         const double diffuse=std::max(0.0,n.dot(_sun));
         const double lit=(diffuse>0 && !context.occludedDirection(origin,_sun))?diffuse:0.0;
         Colour value=_colour*(context.ambient()+Colour(lit,lit,lit));
         if(_reflectivity>0 && context.canTraceDeeper())
-            value=value+_reflectivity*context.trace(Ray(origin,d.reflect(n)),context.depth()+1);
+            value=value+_reflectivity*context.trace(Ray(origin,d.reflect(n).normalised(),1e-4),context.depth()+1);
         return value;
     }
 private:
