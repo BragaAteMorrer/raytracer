@@ -150,13 +150,15 @@ def test_controller_recovery(root):
         send(silent, {"type": "ready"})
         lost = receive(silent)
         require(lost["type"] == "task", str(lost))
-        silent.sendall(struct.pack(">I", 120))
         # Healthy real C++ worker runs from a separate empty directory.
         worker_dir = root / "worker"
         worker_dir.mkdir()
         worker = subprocess.Popen([WORKER, f"127.0.0.1:{port}", "healthy", "bob"], cwd=worker_dir,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        out, err = ctl.communicate(timeout=42)
+        # A partial frame arriving late must not extend the 15 s deadline.
+        time.sleep(11)
+        silent.sendall(struct.pack(">I", 120))
+        out, err = ctl.communicate(timeout=31)
         require(ctl.returncode == 0, out + err)
         reports = list((root / "runs").glob("*/report.json"))
         require(len(reports) == 1, "missing report")
@@ -167,6 +169,8 @@ def test_controller_recovery(root):
         task = next(t for t in report["tasks"] if t["id"] == lost["id"])
         require([a["outcome"] for a in task["attempts"]] == ["lost", "kept"], str(task))
         require(task["attempts"][0]["worker_id"] == worker_id, "wrong lost worker")
+        require(task["attempts"][0]["ended_ms"] - task["attempts"][0]["sent_ms"] <= 18000,
+                "partial frame incorrectly refreshed the silence timer")
         require(task["attempts"][1]["sent_ms"] - task["attempts"][0]["sent_ms"] <= 30000,
                 "reassignment exceeded 30 seconds")
         require(any(w["id"] == worker_id and w["left_reason"] == "timeout" for w in report["workers"]),
@@ -187,9 +191,10 @@ def test_invalid_scene(root):
     require(p.returncode != 0 and p.stdout.startswith("error scene "), p.stdout+p.stderr)
     require(not (root / "runs").exists(), "invalid scene created report")
 
-with tempfile.TemporaryDirectory() as tmp:
-    root = Path(tmp)
-    test_worker_against_independent_controller(root)
-    test_invalid_scene(root / "invalid")
-    test_controller_recovery(root / "recovery")
-print("Independent peer, reconnect, task-error, partial-frame timeout, reassignment, report and exact PNG OK")
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        test_worker_against_independent_controller(root)
+        test_invalid_scene(root / "invalid")
+        test_controller_recovery(root / "recovery")
+    print("Independent peer, reconnect, task-error, partial-frame timeout, reassignment, report and exact PNG OK")

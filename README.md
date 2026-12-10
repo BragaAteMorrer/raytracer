@@ -11,7 +11,7 @@ make test
 make run
 ```
 
-`image.png` and `image.jpg` are created in the project root. CTest always runs a dependency-free C++ smoke harness (linked with the image library). Catch2 v3 is required for testing and is automatically fetched by CMake if unavailable.
+`image.png` and `image.jpg` are created in the project root. CTest always runs a dependency-free C++ smoke harness (linked with the image library). Catch2 v3 is required for testing. The dev container installs it; an explicit native build may opt into FetchContent using `make build FETCH_CATCH2=ON`.
 
 ## Provenance and review
 The geometry, rendering, image, material, scene and output interface code and regression tests were recovered from commits `53749ce` and `f5bf85f` attributed to BragaAteMorrer in the shared repository. The build, Vector, documentation and portable test harness were reconstructed with AI assistance; PNG encoding initially used libpng for offline validation. It was subsequently migrated to LodePNG, with libpng retained for independent decoding tests. This is a new reconstruction, not an original on-time M1 submission. Review reuse with the course instructor, and review the proposed ADRs and discovery notes before submission. No licence is selected yet.
@@ -44,7 +44,7 @@ See ADRs 0010 and 0011 for the proposed decisions.
 
 The M3 branch adds the client JSON scene format, directional lighting, additive reflection, tile rendering, TCP worker/controller and execution reports. Earlier local demo features remain available.
 
-Build in the provided dev container with `make build`; the build type defaults to Release (override `BUILD_TYPE=Debug`). Run `make test` for unit, framing, scheduler and independent TCP peer tests. Native builds also require nlohmann-json3-dev, libssl-dev and Python 3 for integration tests.
+Build in the provided dev container with `make build`; the build type defaults to Release (override `BUILD_TYPE=Debug`). `make build` does not download Catch2 unless explicitly requested. Run `make test` for unit, framing, scheduler and independent TCP peer tests. Native builds also require nlohmann-json3-dev, libssl-dev and Python 3 for integration tests.
 
 ```sh
 make controller SCENE=/path/to/set.json PORT=24600
@@ -61,3 +61,9 @@ Use the client fixture for local comparison:
 ```
 
 The comparator reports metrics and supports `--exact` for hand-computed flat scenes; it does not invent the still-pending RFC 07 thresholds. See [M3 RFC status](docs/m3-rfc-status.md) for known gaps. AI-assisted implementation, review and final interoperability testing required.
+
+With Node 24 and a checkout of the client RFC, run the real gateway test:
+
+```sh
+python3 tests/distributed/test_gateway.py "$PWD/build/controller" "$PWD/build/worker" "$PWD/build/rfc_compare" /path/to/raytracer-rfc/client/gateway/gateway.ts
+```

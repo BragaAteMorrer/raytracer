@@ -22,8 +22,8 @@ Client scene validation and in-memory model assets, client-specific material str
 - Final RFC 04 scene representation (object vs raw bytes), retry semantics and task error handling.
 - Final RFC 05 heartbeat messages; timed-out connections are currently closed, so late results from them cannot be accepted. Duplicate results on a live connection are ignored.
 - RFC 06 final schema and failure semantics (including I/O failure); RFC 07 shared comparison thresholds and conformance suite.
-- Run the client's actual gateway crash/freeze/cut and real controllers/workers of other groups.
-- Validate a container without internet at runtime and ordinary-user execution. No m3 tag until final validation.
+- Run the client's actual gateway crash/freeze/cut using the added integration script, and real controllers/workers of other groups.
+- Validate the offline container build and ordinary-user execution; Make disables Catch2 downloads by default. No m3 tag until final validation.
 - Personal written RFC contributions still require the student's own review and publication.
 
 ## Commands
