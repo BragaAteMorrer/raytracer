@@ -4,7 +4,7 @@
 
 - Vector: 3D coordinates, arithmetic, dot product,
   cross product and normalisation.
-- Ray: origin and direction, evaluated at parameter t.
+- Ray: origin, direction and exclusive intersection lower bound, evaluated at parameter t.
 
 ## Geometry
 
@@ -17,14 +17,16 @@
 
 ## Rendering
 
-- Camera: generates pixel-centred rays and renders an image.
-- Scene: owns shapes and a point light, and selects
-  the nearest positive intersection.
+- Camera: generates pixel-centred rays; render strategies produce images.
+- Scene: owns shapes and local lights, and selects the nearest valid intersection.
 - Light: position and RGB colour.
 - Material: abstract shading strategy.
 - FlatShader: returns a constant surface colour.
 - LambertShader: calculates diffuse lighting using
   the surface normal and direction to the point light.
+- Tracer: follows rays, provides shading context, tests occlusion and bounds reflection depth.
+- ReflectiveMaterial: local weighted reflective shading; ClientMaterial: RFC draft additive reflection and directional sun.
+- Mesh / ObjMeshLoader: triangulated OBJ geometry accelerated by a BVH.
 - Colour: RGB components.
 - Image: rectangular RGB pixel grid.
 
@@ -51,9 +53,12 @@ classDiagram
     Shape <|-- Sphere
     Shape <|-- Plane
     Shape <|-- Triangle
+    Shape <|-- Mesh
 
     Material <|-- FlatShader
     Material <|-- LambertShader
+    Material <|-- ReflectiveMaterial
+    Material <|-- ClientMaterial
 
     ImageSaver <|-- PngSaver
     ImageSaver <|-- JpegSaver
@@ -73,9 +78,13 @@ classDiagram
     Light *-- Vector
     Light *-- Colour
 
-    Camera --> Scene
+    Tracer --> Scene
+    Tracer --> Material
+    Tracer --> Background
+    RenderStrategy --> Camera
+    RenderStrategy --> Tracer
     Camera --> Ray
-    Camera --> Image
+    RenderStrategy --> Image
 
     Ray *-- Vector
     Image *-- Colour
@@ -101,7 +110,7 @@ The ray parameter t represents geometric distance only
 when the ray direction has unit length.
 
 The scene compares intersections along the same ray
-and selects the nearest strictly positive parameter.
+and selects the nearest parameter greater than the ray's exclusive lower bound.
 
 ## Ownership
 
@@ -121,6 +130,25 @@ These changes are recorded separately in Git history.
 
 ## Limitations
 
-The renderer does not currently implement shadow rays,
-distance-based light attenuation, recursive reflections
-or distributed rendering.
+Shadow rays and depth-limited recursive reflections are implemented in the local renderer. The M3 integration implements a TCP render farm, global-coordinate tiles and client-specific shading. Distance-based light attenuation and physically based global illumination are outside its scope. Final cross-group interoperability, heartbeat policy and RFC acceptance remain to be validated.
+
+## M3 distributed model
+
+```mermaid
+classDiagram
+    Controller --> Bundle : validates and sends
+    Controller --> Scheduler : assigns and recovers
+    Controller --> RunReport : writes
+    Controller --> Connection : TCP
+    Worker --> Connection : TCP
+    Worker --> LoadedScene : receives in memory
+    Worker --> Tile : renders
+    LoadedScene --> Scene
+    LoadedScene --> Camera
+    Scheduler --> Assignment
+    Scheduler --> Tile
+    Scheduler --> RunReport : execution history
+    Connection --> FrameReader
+```
+
+A worker owns no scene files. The controller reads the scene and model assets, sends a bundle, assigns non-overlapping tiles and collects final RGB bytes. The scheduler records every assignment attempt and requeues lost work. The report records worker sessions, tasks, outcomes and controller-clock timings.

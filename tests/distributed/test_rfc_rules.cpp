@@ -83,3 +83,12 @@ TEST_CASE("Secondary intersection threshold skips a near hit but keeps farther g
     REQUIRE(meshHit);
     CHECK(meshHit->t==2.0);
 }
+
+TEST_CASE("Scene dimensions and malformed JSON from the historical loader regression") {
+    auto j=base();
+    j["image"]["width"]=0; CHECK_THROWS(loadScene(j,{}));
+    CHECK_THROWS(parseJson("{"));
+    j=base();j["image"]["height"]=1.5;CHECK_THROWS(loadScene(j,{}));
+    j=base();j["objects"].push_back({{"type","mesh"},{"position",vec(0,0,0)},{"obj","../mesh.obj"},
+        {"material",material(1,1,1,0)}});CHECK_THROWS(loadScene(j,{{"../mesh.obj",""}}));
+}

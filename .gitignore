@@ -7,3 +7,5 @@
 
 /.client-rfc/
 __pycache__/
+
+/.client-rfc-candidate/

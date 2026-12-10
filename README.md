@@ -1,6 +1,6 @@
 # Raytracer — individual reconstruction
 
-A small C++20 ray tracer: a pinhole camera, sphere, plane and triangle intersections, nearest-hit selection, polymorphic shading strategies, point lighting and PNG/JPEG output.
+A C++20 ray tracer with pinhole camera, spheres, planes, triangles, OBJ meshes and BVH, polymorphic shading, shadows, bounded reflections, parallel local rendering and PNG/JPEG output. The M3 integration adds a client-compatible distributed rendering pipeline.
 
 ## Run
 Open in the Dev Container, or on Debian/Ubuntu install `cmake`, `make`, a C++ compiler, `libpng-dev`, `libjpeg-dev` and Catch2 v3. Then:
@@ -44,7 +44,7 @@ See ADRs 0010 and 0011 for the proposed decisions.
 
 The M3 branch adds the client JSON scene format, directional lighting, additive reflection, tile rendering, TCP worker/controller and execution reports. Earlier local demo features remain available.
 
-Build in the provided dev container with `make build`; the build type defaults to Release (override `BUILD_TYPE=Debug`). `make build` does not download Catch2 unless explicitly requested. Run `make test` for unit, framing, scheduler and independent TCP peer tests. Native builds also require nlohmann-json3-dev, libssl-dev and Python 3 for integration tests.
+Build in the provided dev container with `make build`; the build type defaults to Release (override `BUILD_TYPE=Debug`). `make build` does not download Catch2 unless explicitly requested. Run `make test` for unit, framing, scheduler and independent TCP peer tests. Native builds also require nlohmann-json3-dev, libssl-dev and Python 3 for integration tests. The historic `raytracer --scene SCENE OUTPUT.png` entry point is also supported.
 
 ```sh
 make controller SCENE=/path/to/set.json PORT=24600

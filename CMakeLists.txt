@@ -80,3 +80,5 @@ if(BUILD_TESTING)
   target_sources(raytracer_tests PRIVATE tests/distributed/test_rfc_rules.cpp)
   target_link_libraries(raytracer_tests PRIVATE raytracer_distributed)
 endif()
+
+target_link_libraries(raytracer PRIVATE raytracer_distributed)

@@ -12,6 +12,13 @@ jobs:
           ref: 851fe76e52debc59d886a447254e3f7c27b11a43
           path: .client-rfc
           persist-credentials: false
+      - name: Fetch candidate conformance suite from RFC PR 24
+        uses: actions/checkout@v4
+        with:
+          repository: abdallahsaoud/raytracer-rfc
+          ref: b66d481d9395051747d9624703800e0a35511ef8
+          path: .client-rfc-candidate
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -27,8 +34,17 @@ jobs:
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             -v "$PWD:/workspace" -v "$(command -v node):/usr/local/bin/node:ro" -w /workspace raytracer-dev \
             bash -e -c './build/rfc_render .client-rfc/client/set-1/set.json build/set1.png && ./build/rfc_compare .client-rfc/client/set-1/set.png build/set1.png && python3 tests/distributed/test_gateway.py "$PWD/build/controller" "$PWD/build/worker" "$PWD/build/rfc_compare" "$PWD/.client-rfc/client/gateway/gateway.ts"'
+      - name: Measure proposed shadow, mirror and mesh scenes
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/workspace" -w /workspace raytracer-dev \
+            bash -e -c 'for scene in shadow mirror mesh; do dir=".client-rfc-candidate/conformance/$scene"; echo "candidate $scene"; ./build/raytracer --scene "$dir/scene.json" "build/$scene.png"; ./build/rfc_compare "$dir/expected.png" "build/$scene.png"; done'
       - name: Upload Set 1 candidate image
         uses: actions/upload-artifact@v4
         with:
           name: set1-candidate
-          path: build/set1.png
+          path: |
+            build/set1.png
+            build/shadow.png
+            build/mirror.png
+            build/mesh.png
