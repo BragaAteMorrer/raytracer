@@ -32,14 +32,23 @@ RunReport beginRun() {
         folder=std::filesystem::path("runs")/(key+"-"+std::to_string(i));
     return {folder,started,start,0};
 }
-void finishRun(const RunReport& run,const Bundle& bundle,const std::filesystem::path& scenePath,
+bool finishRun(const RunReport& run,const Bundle& bundle,const std::filesystem::path& scenePath,
                int width,int height,const Scheduler& scheduler,long long renderMs) {
     auto report=scheduler.report();
     long long saveMs=0;
+    bool saved=true;
     if(scheduler.complete()) {
         const auto start=Clock::now();
-        writeRgbPng(run.folder/"image.png.tmp",scheduler.image(),width,height);
-        std::filesystem::rename(run.folder/"image.png.tmp",run.folder/"image.png");
+        try {
+            writeRgbPng(run.folder/"image.png.tmp",scheduler.image(),width,height);
+            std::filesystem::rename(run.folder/"image.png.tmp",run.folder/"image.png");
+        } catch(const std::exception& e) {
+            saved=false;
+            report["status"]="failed";
+            std::error_code ec;
+            std::filesystem::remove(run.folder/"image.png.tmp",ec);
+            std::cerr<<"error image "<<e.what()<<std::endl;
+        }
         saveMs=std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-start).count();
     }
     Json files=Json::array();
@@ -57,11 +66,20 @@ void finishRun(const RunReport& run,const Bundle& bundle,const std::filesystem::
     report["build"]="debug";
 #endif
     const auto tmp=run.folder/"report.json.tmp";
-    { std::ofstream out(tmp,std::ios::binary);
-      out<<report.dump(2)<<"\n";
-      if(!out) throw std::runtime_error("cannot write report");
+    try {
+        std::ofstream out(tmp,std::ios::binary);
+        out<<report.dump(2)<<"\n";
+        out.close();
+        if(!out) throw std::runtime_error("cannot write report");
+        std::filesystem::rename(tmp,run.folder/"report.json");
+    } catch(const std::exception& e) {
+        std::error_code ec;
+        std::filesystem::remove(tmp,ec);
+        std::cerr<<"error report "<<e.what()<<std::endl;
+        // Best effort: preserve the execution record on stdout if disk output fails.
+        std::cout<<report.dump()<<std::endl;
+        saved=false;
     }
-    std::filesystem::rename(tmp,run.folder/"report.json");
     std::cout<<"summary status="<<report["status"].get<std::string>()
              <<" duration_ms="<<report["duration_ms"]<<" load_ms="<<run.loadMs
              <<" render_ms="<<renderMs<<" save_ms="<<saveMs<<"\n";
@@ -70,5 +88,6 @@ void finishRun(const RunReport& run,const Bundle& bundle,const std::filesystem::
              <<" kept="<<totals["kept"]<<" lost="<<totals["lost"]
              <<" ignored_late="<<totals["ignored_late"]<<" failed="<<totals["failed"]<<"\n"
              <<"summary folder="<<run.folder.generic_string()<<std::endl;
+    return saved;
 }
 }

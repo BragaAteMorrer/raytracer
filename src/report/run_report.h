@@ -12,6 +12,7 @@ struct RunReport {
     long long loadMs=0;
 };
 RunReport beginRun();
-void finishRun(const RunReport& run,const Bundle& bundle,const std::filesystem::path& scenePath,
+// Returns false if output could not be saved.
+bool finishRun(const RunReport& run,const Bundle& bundle,const std::filesystem::path& scenePath,
                int width,int height,const Scheduler& scheduler,long long renderMs);
 }

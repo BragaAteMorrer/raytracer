@@ -109,7 +109,7 @@ Bytes encodeFrame(const Json& message) {
 }
 void FrameReader::append(const unsigned char* data,std::size_t size) {
     if(_offset) {_bytes.erase(_bytes.begin(),_bytes.begin()+static_cast<std::ptrdiff_t>(_offset));_offset=0;}
-    if(size>maxFrame+4+65536 || _bytes.size()>maxFrame+4+65536-size) error("frame buffer overflow");
+    if(size>maxFrame+4+65536 || _bytes.size()>maxFrame+4+65536-size) throw ProtocolError("frame buffer overflow");
     _bytes.insert(_bytes.end(),data,data+size);
 }
 std::optional<Json> FrameReader::pop() {
@@ -117,11 +117,13 @@ std::optional<Json> FrameReader::pop() {
     if(available<4) return {};
     const auto* p=_bytes.data()+_offset;
     const auto n=(uint32_t(p[0])<<24)|(uint32_t(p[1])<<16)|(uint32_t(p[2])<<8)|uint32_t(p[3]);
-    if(n==0||n>maxFrame) error("invalid frame length");
+    if(n==0||n>maxFrame) throw ProtocolError("invalid frame length");
     if(available<4+static_cast<std::size_t>(n)) return {};
     const std::string body(reinterpret_cast<const char*>(p+4),n);
-    auto j=distributed::parseJson(body);
-    if(!j.is_object()||!j.contains("type")||!j.at("type").is_string()) error("invalid message object");
+    Json j;
+    try { j=distributed::parseJson(body); }
+    catch(const std::exception& e){throw ProtocolError(e.what());}
+    if(!j.is_object()||!j.contains("type")||!j.at("type").is_string()) throw ProtocolError("invalid message object");
     _offset+=4+n;
     if(_offset==_bytes.size()){_bytes.clear();_offset=0;}
     return j;

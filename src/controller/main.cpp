@@ -37,7 +37,7 @@ void session(network::Socket socket,Scheduler& scheduler,const Json& scene) {
         }
         conn.send(Json{{"type","welcome"},{"id",worker}});
         conn.send(scene);
-        auto last=Clock::now();
+        auto last=Clock::now(); // scene delivery completed; worker can now request work.
         while(!stopped.load()) {
             if(scheduler.complete()) {
                 conn.send(Json{{"type","done"}},2s);reason="done";break;
@@ -47,11 +47,13 @@ void session(network::Socket socket,Scheduler& scheduler,const Json& scene) {
                 if(Clock::now()-last>=15s){reason="timeout";break;}
                 continue;
             }
+            if(Clock::now()-last>=15s){reason="timeout";break;}
             const auto type=protocol::type(*message);
             if(type=="ready") {
-                last=Clock::now();
-                // A ready retransmission can cross an assignment on the wire.
+                // Treat retransmitted ready as the outstanding pull request. Never assign twice.
+                // It is not proof of progress on a task already in flight.
                 if(current) continue;
+                last=Clock::now();
                 if(scheduler.complete()){conn.send(Json{{"type","done"}});reason="done";break;}
                 current=scheduler.assign(worker);
                 if(!current){conn.send(Json{{"type","idle"}});continue;}
@@ -60,11 +62,13 @@ void session(network::Socket socket,Scheduler& scheduler,const Json& scene) {
                 scheduler.sent(worker,current->index);
             } else if(type=="result"||type=="task-error") {
                 const auto id=protocol::string(*message,"id");
-                if(finished.contains(id) && (!current||current->id!=id)){last=Clock::now();continue;}
+                if(finished.contains(id) && (!current||current->id!=id)) continue;
                 if(!current||id!=current->id){reason="error";break;}
                 if(type=="task-error") {
-                    protocol::string(*message,"reason");
+                    try { protocol::string(*message,"reason"); }
+                    catch(const std::exception&) {reason="error";break;}
                     scheduler.fail(worker,current->index);
+                    last=Clock::now();
                 } else {
                     try {
                         if(protocol::integer(*message,"width",1)!=current->tile.width ||
@@ -72,17 +76,21 @@ void session(network::Socket socket,Scheduler& scheduler,const Json& scene) {
                             throw std::invalid_argument("result dimensions mismatch");
                         const auto bytes=network::unbase64(protocol::string(*message,"pixels"));
                         scheduler.result(worker,current->index,bytes);
+                        last=Clock::now();
                     } catch(const std::exception&) {
                         scheduler.fail(worker,current->index);
                     }
                 }
-                last=Clock::now();finished.insert(id);current.reset();
+                finished.insert(id);current.reset();
             } else {
                 // No unstandardized heartbeat message is sent or accepted.
                 reason="error";break;
             }
         }
         if(stopped.load()&&reason!="done") reason="disconnect";
+    } catch(const network::ProtocolError& e) {
+        reason="error";
+        std::cerr<<"protocol: "<<e.what()<<"\n";
     } catch(const std::exception& e) {
         std::cerr<<"connection "<<(worker.empty()?"unidentified":worker)<<": "<<e.what()<<"\n";
     }
@@ -138,7 +146,7 @@ int main(int argc,char** argv) {
             renderMs=scheduler.elapsed()-run.loadMs;
         }
         sessions.clear(); // Join all sessions, including after an accept/listen error.
-        finishRun(run,bundle,argv[1],width,height,scheduler,renderMs);
-        return scheduler.complete()?0:1;
+        const bool saved=finishRun(run,bundle,argv[1],width,height,scheduler,renderMs);
+        return saved&&scheduler.complete()?0:1;
     } catch(const std::exception& e){std::cerr<<e.what()<<std::endl;return 1;}
 }

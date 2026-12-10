@@ -183,6 +183,43 @@ def test_controller_recovery(root):
             stop(worker)
         stop(ctl)
 
+def test_controller_protocol_and_output_failure(root):
+    root.mkdir()
+    scene_path = root / "set.json"
+    scene_path.write_text(json.dumps(scene(2, 1)))
+    with listener() as reserved:
+        port = reserved.getsockname()[1]
+    ctl = subprocess.Popen([CONTROLLER, str(scene_path), str(port)], cwd=root,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    peer = None
+    try:
+        # Invalid version must yield a protocol error before closing.
+        with connect(port) as bad:
+            send(bad, {"type": "hello", "version": 2, "group": "test", "login": "bad"})
+            require(receive(bad)["type"] == "error", "missing hello error")
+        peer = connect(port)
+        hello(peer, "valid")
+        send(peer, {"type": "ready"})
+        task = receive(peer)
+        require(task["type"] == "task", str(task))
+        # A duplicate ready must never allocate another task while this task is outstanding.
+        send(peer, {"type": "ready"})
+        # Force PNG rename failure without preventing report.json from being written.
+        folder, = (root / "runs").iterdir()
+        (folder / "image.png").mkdir()
+        send(peer, {"type": "result", "id": task["id"], "width": 2, "height": 1,
+                    "pixels": base64.b64encode(bytes([127, 63, 191])*2).decode()})
+        out, err = ctl.communicate(timeout=10)
+        require(ctl.returncode != 0, "output failure reported success")
+        report = json.loads((folder / "report.json").read_text())
+        require(report["status"] == "failed", str(report))
+        require(report["totals"]["kept"] == 1 and report["totals"]["attempts"] == 1, str(report))
+        require("error image" in err, err)
+    finally:
+        if peer:
+            peer.close()
+        stop(ctl)
+
 def test_invalid_scene(root):
     root.mkdir()
     path = root / "bad.json"
@@ -196,5 +233,6 @@ if __name__ == "__main__":
         root = Path(tmp)
         test_worker_against_independent_controller(root)
         test_invalid_scene(root / "invalid")
+        test_controller_protocol_and_output_failure(root / "output-failure")
         test_controller_recovery(root / "recovery")
     print("Independent peer, reconnect, task-error, partial-frame timeout, reassignment, report and exact PNG OK")

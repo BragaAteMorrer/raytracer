@@ -2,6 +2,7 @@
 #include <chrono>
 #include <optional>
 #include <string>
+#include <stdexcept>
 #include <vector>
 #include <cstddef>
 #include "distributed/scene.h"
@@ -28,6 +29,11 @@ Socket connectTo(const std::string& address);
 Socket listenOn(int port);
 std::optional<Socket> acceptOne(const Socket& listener,Milliseconds timeout);
 Bytes encodeFrame(const Json& message);
+// Distinguish invalid wire data from transport failure for accurate reporting.
+class ProtocolError : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
+};
 class FrameReader {
 public:
     void append(const unsigned char* data,std::size_t size);

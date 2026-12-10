@@ -21,7 +21,7 @@ Client scene validation and in-memory model assets, client-specific material str
 - Final RFC 02 primary rays, normal policy and secondary-ray offset; compare the actual Set 1 and client evaluation scene.
 - Final RFC 04 scene representation (object vs raw bytes), retry semantics and task error handling.
 - Final RFC 05 heartbeat messages; timed-out connections are currently closed, so late results from them cannot be accepted. Duplicate results on a live connection are ignored.
-- RFC 06 final schema and failure semantics (including I/O failure); RFC 07 shared comparison thresholds and conformance suite.
+- RFC 06 final schema and failure semantics (best-effort report survives PNG failure, stdout fallback on report failure; final status semantics remain subject to the RFC); RFC 07 shared comparison thresholds and conformance suite.
 - Actual gateway crash/freeze/cut and early worker were verified by CI 48511556491. Independent C++ peers from other groups remain to test.
 - Offline container build and ordinary-user execution were verified by CI 48511556491. No m3 tag until final validation.
 - Personal written RFC contributions still require the student's own review and publication.
