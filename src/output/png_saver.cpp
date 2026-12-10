@@ -13,7 +13,7 @@ unsigned char byte(double v) {
     }
 
     return static_cast<unsigned char>(
-        std::lround(255 * std::clamp(v, 0.0, 1.0))
+        255 * std::clamp(v, 0.0, 1.0)
     );
 }
 }

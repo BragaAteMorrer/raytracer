@@ -2,3 +2,10 @@
 /image.png
 /image.jpg
 /compile_commands.json
+
+/runs/
+
+/.client-rfc/
+__pycache__/
+
+/.client-rfc-candidate/

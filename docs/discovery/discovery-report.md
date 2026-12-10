@@ -27,6 +27,8 @@ The documented client requests include:
 The subsequent M2 request introduces triangle geometry
 and JPEG image export.
 
+M3 adds the render-farm requirements from the shared [RFC overview](https://github.com/glassworks/raytracer-rfc/blob/851fe76e52debc59d886a447254e3f7c27b11a43/rfc/00-overview.md): interoperable TCP workers and controllers, controller-only scene access, worker reconnection, reassignment, PNG and execution reports, and offline C++ execution in the dev container.
+
 These requirements are derived from the course Discord
 messages dated 16–23 November 2026.
 
@@ -92,6 +94,11 @@ The subsequent M2 requirements are:
 
 - FR08: Support triangle geometry.
 - FR09: Encode the rendered image as JPEG.
+- FR10: Validate and load the client's versioned JSON scene and OBJ assets.
+- FR11: Render global-coordinate rectangular tasks using the common rules.
+- FR12: Exchange framed JSON messages with independently implemented peers.
+- FR13: Requeue interrupted work and assemble final RGB bytes.
+- FR14: Save image and run report with worker, task and timing information.
 
 ## 5. Non-functional requirements
 
@@ -165,11 +172,6 @@ These dependency choices are documented in the ADRs.
 
 ## 10. Scope and limitations
 
-The current implementation is a simple educational
-ray tracer, not a complete physically based renderer.
+The implementation is an educational ray tracer, not a complete physically based renderer. Local rendering supports flat, Lambert and reflective materials, shadow rays, bounded recursive reflections, OBJ meshes, BVH acceleration and parallel sampling. M3 adds a client-specific directional sun, additive reflection, tile rendering, TCP worker/controller, task recovery and report output.
 
-It supports interchangeable flat and Lambert shading strategies and a point light. Shadow rays and distance-based light attenuation are not implemented.
-
-Global illumination, recursive reflections and
-distributed rendering are outside the current
-implemented scope.
+Distance-based attenuation and physically based global illumination are not implemented. Full conformity and interoperation depend on the class's final RFC, particularly parts 05–07. The licensing statement in section 3 refers to Blender Cycles, not this repository; no project licence has been selected.

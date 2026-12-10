@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <stdexcept>
 
 #include "light/light.h"
 #include "render/ray_tracer.h"
@@ -14,6 +15,9 @@ public:
     virtual Colour ambient() const = 0;
     // True when something blocks the straight path from `from` to `to`.
     virtual bool occluded(const Vector& from, const Vector& to) const = 0;
+    virtual bool occludedDirection(const Vector&, const Vector&) const {
+        throw std::logic_error("directional occlusion unsupported by context");
+    }
     // Recursion depth of the hit being shaded; primary rays are depth 0.
     virtual int depth() const = 0;
     // False at the maximum depth: a material must not trace further rays.

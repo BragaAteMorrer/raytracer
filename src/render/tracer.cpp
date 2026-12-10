@@ -34,6 +34,11 @@ bool Tracer::occluded(const Vector& from, const Vector& to) const {
     return blocker && blocker->t > surfaceEpsilon && blocker->t < distance;
 }
 
+bool Tracer::occludedDirection(const Vector& from, const Vector& direction) const {
+    const auto blocker = _scene.nearestHit(Ray(from, direction.normalised(), 1e-4));
+    return blocker.has_value();
+}
+
 Colour Tracer::trace(const Ray& ray, int depth) const {
     if (depth > _maxDepth) {
         return Colour(0, 0, 0);

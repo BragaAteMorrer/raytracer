@@ -22,7 +22,7 @@ std::optional<Hit> Plane::hit(const Ray& ray) const {
         return std::nullopt;
     }
     const double t = _normal.dot(_point - ray.origin()) / denominator;
-    if (t <= 0.0) {
+    if (!std::isfinite(t) || t <= ray.minT()) {
         return std::nullopt;
     }
     return Hit{t, ray.at(t), _normal, _material, ray.direction()};

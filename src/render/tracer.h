@@ -19,6 +19,7 @@ public:
     const std::vector<Light>& lights() const override;
     Colour ambient() const override;
     bool occluded(const Vector& from, const Vector& to) const override;
+    bool occludedDirection(const Vector& from, const Vector& direction) const override;
     // Rays deeper than the maximum depth contribute black, which ends recursion.
     Colour trace(const Ray& ray, int depth) const override;
     int depth() const override;

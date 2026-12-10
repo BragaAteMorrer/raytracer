@@ -139,13 +139,13 @@ std::optional<Hit> BasicMesh<Face>::hit(const Ray& ray) const {
         // A box entered after the nearest hit cannot hold a nearer one. The
         // box's entry t and a face's hit t are rounded differently, so allow
         // a little slack: a face a rounding step nearer is not skipped.
-        if (!node.bounds.hit(ray, 0.0, nearest * mesh_detail::pruneSlack)) {
+        if (!node.bounds.hit(ray, ray.minT(), nearest * mesh_detail::pruneSlack)) {
             continue;
         }
         if (node.count > 0) {
             for (std::size_t i = node.first; i < node.first + node.count; ++i) {
                 const auto hit = _faces[i].hit(ray);
-                if (hit && hit->t < nearest) {
+                if (hit && hit->t > ray.minT() && hit->t < nearest) {
                     closest = hit;
                     nearest = hit->t;
                 }
