@@ -8,9 +8,6 @@
 #include <vector>
 
 #include "distributed/messages.h"
-#include "distributed/pixel_codec.h"
-#include "distributed/tile_result.h"
-#include "image/image.h"
 
 // Which worker renders which tile, and what to do when workers fail. It does
 // no I/O and reads no clock: the caller passes the time, so it is tested alone.
@@ -19,10 +16,19 @@
 // worker is lost or too slow. When every tile not yet done is in flight, an
 // idle worker gets a copy of one so a single slow worker cannot hold up the
 // end; the first valid result wins and later copies are ignored.
+//
+// It only decides who does what: putting accepted tiles into the image is
+// TileCanvas's job.
 class TileScheduler {
 public:
     using Clock = std::chrono::steady_clock;
     using WorkerId = int;
+
+    enum class Verdict {
+        Accepted,    // new pixels: the caller should paint them
+        AlreadyDone, // a valid copy of a tile already done: ignore it
+        Rejected,    // damaged, mislabelled, wrong size or not this worker's
+    };
 
     // Cuts a width x height image into tileSize squares (smaller at the right
     // and bottom edges), in reading order. Throws std::invalid_argument if a
@@ -34,11 +40,12 @@ public:
     // nothing is left to do.
     std::optional<JobMessage> assign(WorkerId worker, Clock::time_point now);
 
-    // Takes a result into the image. False, and nothing changes, unless it is
-    // intact, for a known job of the right size, that this worker was given.
-    // The worker is idle afterwards either way. A valid copy of a tile that is
-    // already done is not an error: it returns true and is ignored.
-    bool accept(WorkerId worker, const ResultMessage& result);
+    // Judges a result; the worker is idle afterwards whatever the verdict.
+    // A rejected result's tile is queued again.
+    Verdict accept(WorkerId worker, const ResultMessage& result);
+
+    // The job with this id. Throws std::out_of_range for an unknown id.
+    const JobMessage& job(int id) const { return _jobs.at(static_cast<std::size_t>(id)); }
 
     // The worker is gone or gave up: its tile can go to someone else.
     void release(WorkerId worker);
@@ -50,8 +57,6 @@ public:
     bool done() const { return _remaining == 0; }
     int total() const { return static_cast<int>(_jobs.size()); }
     int remaining() const { return _remaining; }
-    // Tiles not done yet are black.
-    const Image& image() const { return _image; }
 
 private:
     struct Assignment {
@@ -69,5 +74,4 @@ private:
     std::deque<int> _pending;
     std::map<WorkerId, Assignment> _assignments;
     int _remaining;
-    Image _image;
 };

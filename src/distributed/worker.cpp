@@ -17,12 +17,12 @@ Worker::Worker(std::string name, const JobRenderer& renderer, std::ostream& log)
     }
 }
 
-void Worker::serve(TcpStream& stream) const {
-    stream.sendAll(encode(HelloMessage{_name}));
+void Worker::serve(Connection& connection) const {
+    connection.send(encode(HelloMessage{_name}));
     MessageReader reader;
     std::array<char, 64 * 1024> buffer{};
     for (;;) {
-        const std::size_t received = stream.receive(buffer.data(), buffer.size());
+        const std::size_t received = connection.receive(buffer.data(), buffer.size());
         if (received == 0) {
             return;
         }
@@ -32,26 +32,27 @@ void Worker::serve(TcpStream& stream) const {
             if (job == nullptr) {
                 throw ProtocolError("A worker only expects JOB messages");
             }
-            std::string reply;
-            try {
-                reply = encode(makeResult(job->id, _renderer.render(*job)));
-            } catch (const std::exception& error) {
-                _log << "job " << job->id << " failed: " << error.what() << std::endl;
-                reply = encode(FailMessage{job->id, error.what()});
-            }
-            stream.sendAll(reply);
+            connection.send(reply(*job));
         }
     }
 }
 
-void Worker::run(const std::string& host, std::uint16_t port, const std::atomic<bool>& stop,
+std::string Worker::reply(const JobMessage& job) const {
+    try {
+        return encode(makeResult(job.id, _renderer.render(job)));
+    } catch (const std::exception& error) {
+        _log << "job " << job.id << " failed: " << error.what() << std::endl;
+        return encode(FailMessage{job.id, error.what()});
+    }
+}
+
+void Worker::run(Connector& connector, const std::atomic<bool>& stop,
                  std::chrono::milliseconds retryDelay) const {
     while (!stop) {
         try {
-            TcpStream stream = TcpStream::connect(host, port);
-            stream.keepAlive(10);
-            _log << _name << " connected to " << host << ':' << port << std::endl;
-            serve(stream);
+            const std::unique_ptr<Connection> connection = connector.connect();
+            _log << _name << " connected" << std::endl;
+            serve(*connection);
             _log << "controller closed the connection" << std::endl;
         } catch (const std::exception& error) {
             _log << "connection lost: " << error.what() << std::endl;

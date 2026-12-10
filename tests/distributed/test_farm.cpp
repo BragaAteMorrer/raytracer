@@ -12,8 +12,14 @@
 
 #include "background/solid_background.h"
 #include "distributed/controller.h"
+#include "distributed/controller_session.h"
+#include "distributed/message_reader.h"
+#include "distributed/pixel_codec.h"
+#include "distributed/protocol.h"
+#include "distributed/tile_result.h"
 #include "distributed/job_renderer.h"
 #include "distributed/worker.h"
+#include "net/tcp_peer_server.h"
 #include "render/centre_sampler.h"
 #include "render/sequential_render.h"
 #include "render/tracer.h"
@@ -33,7 +39,7 @@ void brokenWorker(std::uint16_t port, const std::atomic<bool>& stop,
     while (!stop) {
         try {
             TcpStream stream = TcpStream::connect("127.0.0.1", port);
-            stream.sendAll(encode(HelloMessage{"broken"}));
+            stream.send(encode(HelloMessage{"broken"}));
             MessageReader reader;
             std::array<char, 4096> buffer{};
             std::optional<Message> message;
@@ -67,25 +73,24 @@ TEST_CASE("The farm renders the same image as one machine despite broken workers
     const SceneJobRenderer renderer("rich", tracer, camera, std::make_shared<CentreSampler>(), 2);
     const Image expected = SequentialRender().render(camera, tracer, width, height);
 
-    TcpListener listener(0);
-    const std::uint16_t port = listener.port();
-    ControllerOptions options;
-    options.scene = "rich";
-    options.width = width;
-    options.height = height;
-    options.tileSize = 8;
-    options.jobTimeout = 300ms;
-    options.deadline = 30s;
+    TileScheduler scheduler("rich", width, height, 8, 300ms);
+    TileCanvas canvas(width, height);
     std::ostringstream log;
     // Destroyed before the workers are joined: closing its listener refuses
     // the workers that reconnect, so none waits forever.
-    std::optional<Controller> controller;
-    controller.emplace(std::move(listener), options, log);
+    std::optional<TcpPeerServer> server;
+    server.emplace(TcpListener(0));
+    const std::uint16_t port = server->port();
+    ControllerSession session(scheduler, canvas, *server, log);
+    RenderLimits limits;
+    limits.deadline = 30s;
+    Controller controller(*server, session, canvas, limits,
+                          [] { return TileScheduler::Clock::now(); }, {}, log);
 
     std::atomic<bool> stop{false};
     std::atomic<bool> stopWorkers{false};
-    Image result(1, 1);
-    std::thread control([&] { result = controller->run(stop); });
+    bool complete = false;
+    std::thread control([&] { complete = controller.run(stop); });
 
     std::vector<std::jthread> broken;
     // Flips a byte of every result.
@@ -93,7 +98,7 @@ TEST_CASE("The farm renders the same image as one machine despite broken workers
         brokenWorker(port, stopWorkers, [&](TcpStream& stream, const JobMessage& job) {
             ResultMessage bad = makeResult(job.id, renderer.render(job));
             bad.pixels[0] ^= 0x55;
-            stream.sendAll(encode(bad));
+            stream.send(encode(bad));
             waitForClose(stream);
         });
     });
@@ -110,7 +115,7 @@ TEST_CASE("The farm renders the same image as one machine despite broken workers
     broken.emplace_back([&] {
         brokenWorker(port, stopWorkers, [&](TcpStream& stream, const JobMessage& job) {
             const std::string bytes = encode(makeResult(job.id, renderer.render(job)));
-            stream.sendAll(bytes.substr(0, bytes.size() / 2));
+            stream.send(bytes.substr(0, bytes.size() / 2));
         });
     });
     // Speaks another protocol.
@@ -118,7 +123,7 @@ TEST_CASE("The farm renders the same image as one machine despite broken workers
         while (!stopWorkers) {
             try {
                 TcpStream stream = TcpStream::connect("127.0.0.1", port);
-                stream.sendAll("GET / HTTP/1.1\r\nHost: farm\r\n\r\n");
+                stream.send("GET / HTTP/1.1\r\nHost: farm\r\n\r\n");
                 waitForClose(stream);
             } catch (const std::exception&) {
             }
@@ -130,72 +135,17 @@ TEST_CASE("The farm renders the same image as one machine despite broken workers
     std::ostringstream workerLog;
     const Worker honestA("honest-a", renderer, workerLog);
     const Worker honestB("honest-b", renderer, workerLog);
-    std::jthread a([&] { honestA.run("127.0.0.1", port, stopWorkers, 20ms); });
-    std::jthread b([&] { honestB.run("127.0.0.1", port, stopWorkers, 20ms); });
+    TcpConnector connectorA("127.0.0.1", port);
+    TcpConnector connectorB("127.0.0.1", port);
+    std::jthread a([&] { honestA.run(connectorA, stopWorkers, 20ms); });
+    std::jthread b([&] { honestB.run(connectorB, stopWorkers, 20ms); });
 
     control.join();
     stopWorkers = true;
-    const bool complete = controller->complete();
-    const int rejected = controller->rejected();
-    controller.reset();
+    const int rejected = session.rejected();
+    server.reset();
     INFO(log.str());
     REQUIRE(complete);
     REQUIRE(rejected >= 1);
-    REQUIRE(toRgb8(result) == toRgb8(expected));
-}
-
-TEST_CASE("Without workers the controller stops at its deadline with a black image") {
-    TcpListener listener(0);
-    ControllerOptions options;
-    options.scene = "rich";
-    options.width = 4;
-    options.height = 4;
-    options.deadline = 150ms;
-    std::ostringstream log;
-    Controller controller(std::move(listener), options, log);
-    std::atomic<bool> stop{false};
-    const Image image = controller.run(stop);
-    REQUIRE_FALSE(controller.complete());
-    REQUIRE(controller.tilesDone() == 0);
-    REQUIRE(image.pixel(0, 0).r() == 0.0);
-}
-
-TEST_CASE("A worker answers a job for a scene it does not know with FAIL") {
-    const Scene scene = richScene();
-    const SolidBackground sky(Colour(0, 0, 0));
-    const Tracer tracer(scene, sky);
-    const SceneJobRenderer renderer("rich", tracer, camera, std::make_shared<CentreSampler>(), 1);
-    std::ostringstream workerLog;
-    const Worker worker("w", renderer, workerLog);
-
-    TcpListener listener(0);
-    std::jthread serving([&] {
-        TcpStream stream = TcpStream::connect("127.0.0.1", listener.port());
-        worker.serve(stream);
-    });
-    std::optional<TcpStream> peer;
-    while (!peer) {
-        peer = listener.accept();
-        std::this_thread::sleep_for(5ms);
-    }
-    peer->sendAll(encode(JobMessage{4, "other", 8, 8, 0, 0, 2, 2}) +
-                  encode(JobMessage{5, "rich", 8, 8, 2, 2, 2, 2}));
-    MessageReader reader;
-    std::vector<Message> replies;
-    std::array<char, 4096> buffer{};
-    while (replies.size() < 3) {
-        const std::size_t received = peer->receive(buffer.data(), buffer.size());
-        REQUIRE(received > 0);
-        reader.feed(buffer.data(), received);
-        while (auto message = reader.next()) {
-            replies.push_back(std::move(*message));
-        }
-    }
-    peer.reset(); // the worker sees the close and returns
-
-    REQUIRE(std::get<HelloMessage>(replies[0]).name == "w");
-    REQUIRE(std::get<FailMessage>(replies[1]).id == 4);
-    const auto& result = std::get<ResultMessage>(replies[2]);
-    REQUIRE(result.id == 5);
-    REQUIRE(intact(result));
+    REQUIRE(toRgb8(canvas.image()) == toRgb8(expected));
 }

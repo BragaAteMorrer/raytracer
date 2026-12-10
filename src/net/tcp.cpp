@@ -2,6 +2,7 @@
 
 #include <cerrno>
 #include <cstring>
+#include <memory>
 #include <system_error>
 #include <utility>
 
@@ -77,7 +78,7 @@ TcpStream TcpStream::connect(const std::string& host, std::uint16_t port) {
                             "Cannot connect to " + host + ":" + service);
 }
 
-void TcpStream::sendAll(std::string_view bytes) {
+void TcpStream::send(std::string_view bytes) {
     while (!bytes.empty()) {
         const ssize_t sent = ::send(_fd, bytes.data(), bytes.size(), MSG_NOSIGNAL);
         if (sent < 0) {
@@ -178,4 +179,13 @@ std::optional<TcpStream> TcpListener::accept() {
         }
         fail("accept");
     }
+}
+
+TcpConnector::TcpConnector(std::string host, std::uint16_t port)
+    : _host(std::move(host)), _port(port) {}
+
+std::unique_ptr<Connection> TcpConnector::connect() {
+    auto stream = std::make_unique<TcpStream>(TcpStream::connect(_host, _port));
+    stream->keepAlive(10);
+    return stream;
 }

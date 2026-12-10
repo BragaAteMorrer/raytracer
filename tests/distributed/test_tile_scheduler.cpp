@@ -3,11 +3,13 @@
 #include <set>
 #include <stdexcept>
 
+#include "distributed/tile_result.h"
 #include "distributed/tile_scheduler.h"
 
 namespace {
 using namespace std::chrono_literals;
 using Clock = TileScheduler::Clock;
+using Verdict = TileScheduler::Verdict;
 const Clock::time_point t0{};
 
 // A tile of one flat colour, as a worker would send it for job.
@@ -47,10 +49,9 @@ TEST_CASE("Accepted results fill the image until it is done") {
     while (!scheduler.done()) {
         const auto job = scheduler.assign(1, t0);
         REQUIRE(job.has_value());
-        REQUIRE(scheduler.accept(1, resultFor(*job, 1.0)));
+        REQUIRE(scheduler.accept(1, resultFor(*job, 1.0)) == Verdict::Accepted);
     }
     REQUIRE(scheduler.remaining() == 0);
-    REQUIRE(scheduler.image().pixel(3, 3).r() == 1.0);
     REQUIRE_FALSE(scheduler.assign(1, t0).has_value());
 }
 
@@ -75,9 +76,9 @@ TEST_CASE("A tile held past the timeout is given back and its worker named") {
     REQUIRE(scheduler.expire(t0 + 10s).empty());
     REQUIRE(scheduler.expire(t0 + 11s) == std::vector<TileScheduler::WorkerId>{1});
     REQUIRE(scheduler.assign(3, t0 + 11s)->id == slow->id);
-    REQUIRE(scheduler.accept(2, resultFor(*other)));
+    REQUIRE(scheduler.accept(2, resultFor(*other)) == Verdict::Accepted);
     // A late result from the dropped worker is not taken.
-    REQUIRE_FALSE(scheduler.accept(1, resultFor(*slow)));
+    REQUIRE(scheduler.accept(1, resultFor(*slow)) == Verdict::Rejected);
 }
 
 TEST_CASE("Damaged, resized or mislabelled results are refused and the tile retried") {
@@ -86,21 +87,21 @@ TEST_CASE("Damaged, resized or mislabelled results are refused and the tile retr
 
     ResultMessage corrupt = resultFor(*job);
     corrupt.pixels[0] ^= 0xff;
-    REQUIRE_FALSE(scheduler.accept(1, corrupt));
+    REQUIRE(scheduler.accept(1, corrupt) == Verdict::Rejected);
     REQUIRE(scheduler.remaining() == 2);
     REQUIRE(scheduler.assign(2, t0)->id == job->id);
 
     Image wrongSize(1, 1);
     wrongSize.setPixel(0, 0, Colour(1, 1, 1));
-    REQUIRE_FALSE(scheduler.accept(2, makeResult(job->id, wrongSize)));
+    REQUIRE(scheduler.accept(2, makeResult(job->id, wrongSize)) == Verdict::Rejected);
 
     const auto retried = scheduler.assign(3, t0);
     REQUIRE(retried->id == job->id);
     ResultMessage mislabelled = resultFor(*retried);
     mislabelled.id = retried->id + 1;
-    REQUIRE_FALSE(scheduler.accept(3, mislabelled));
+    REQUIRE(scheduler.accept(3, mislabelled) == Verdict::Rejected);
 
-    REQUIRE_FALSE(scheduler.accept(99, resultFor(*job))); // never given a job
+    REQUIRE(scheduler.accept(99, resultFor(*job)) == Verdict::Rejected); // never given a job
 }
 
 TEST_CASE("Idle workers copy a tile in flight and the first valid copy wins") {
@@ -109,12 +110,11 @@ TEST_CASE("Idle workers copy a tile in flight and the first valid copy wins") {
     const auto copy = scheduler.assign(2, t0 + 1ms);
     REQUIRE(copy->id == original->id);
 
-    REQUIRE(scheduler.accept(2, resultFor(*copy, 0.2)));
+    REQUIRE(scheduler.accept(2, resultFor(*copy, 0.2)) == Verdict::Accepted);
     REQUIRE(scheduler.done());
-    // The slow original is ignored, not counted twice or written over.
-    REQUIRE(scheduler.accept(1, resultFor(*original, 0.9)));
+    // The slow original is not counted twice: the caller must not paint it.
+    REQUIRE(scheduler.accept(1, resultFor(*original, 0.9)) == Verdict::AlreadyDone);
     REQUIRE(scheduler.remaining() == 0);
-    REQUIRE(scheduler.image().pixel(0, 0).r() == 51 / 255.0); // 0.2 as a byte
 }
 
 TEST_CASE("A copied tile is not retried while another worker still holds it") {
@@ -135,4 +135,14 @@ TEST_CASE("A scheduler needs sensible sizes") {
     REQUIRE_THROWS_AS(TileScheduler("demo", 1, 1, 0, 1s), std::invalid_argument);
     REQUIRE_THROWS_AS(TileScheduler("", 1, 1, 1, 1s), std::invalid_argument);
     REQUIRE_THROWS_AS(TileScheduler("demo", 1, 1, 1, 0s), std::invalid_argument);
+}
+
+TEST_CASE("A job can be looked up by its id to place its tile") {
+    TileScheduler scheduler("demo", 10, 7, 4, 1s);
+    const auto given = scheduler.assign(1, t0);
+    const JobMessage& found = scheduler.job(given->id);
+    REQUIRE(found.x == given->x);
+    REQUIRE(found.y == given->y);
+    REQUIRE(found.width == given->width);
+    REQUIRE_THROWS_AS(scheduler.job(scheduler.total()), std::out_of_range);
 }

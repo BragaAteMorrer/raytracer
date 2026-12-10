@@ -15,6 +15,7 @@
 
 #include "distributed/job_renderer.h"
 #include "distributed/worker.h"
+#include "net/tcp.h"
 #include "mesh/obj_mesh_loader.h"
 #include "render/parallel_render.h"
 #include "render/tracer.h"
@@ -73,8 +74,9 @@ int main(int argc, char** argv) {
         std::signal(SIGINT, [](int) { stopRequested = true; });
         std::signal(SIGTERM, [](int) { stopRequested = true; });
         std::cerr << "worker " << name << " for " << host << ':' << port << std::endl;
+        TcpConnector gateway(host, port);
         Worker(name, renderer, std::cerr)
-            .run(host, port, stopRequested, std::chrono::milliseconds(1000));
+            .run(gateway, stopRequested, std::chrono::milliseconds(1000));
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

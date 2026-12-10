@@ -36,8 +36,26 @@ The protocol, in `src/distributed/protocol.*` and nowhere else:
 
 A scene is named, not sent: the worker must know how to build it (`demo`).
 
-Failures are handled in `TileScheduler`, which has no I/O so it is tested
-alone:
+The code follows SOLID so that everything but the sockets is tested without
+a network:
+
+- **Single responsibility.** One class per concern: `messages.h` (data),
+  `protocol.*` (lines on the wire), `MessageReader` (framing), `pixel_codec.*`,
+  `checksum.*`, `tile_result.*`, `TileScheduler` (who renders what),
+  `TileCanvas` (putting tiles together), `ControllerSession` (reacting to
+  workers), `Controller` (the loop: deadline, snapshots, stop), `Worker`.
+- **Open/closed.** A new scene is a new `JobRenderer`; a new transport is a new
+  `PeerServer`/`PeerLink` or `Connector`/`Connection`; none of the logic changes.
+- **Liskov substitution.** Fakes and TCP classes honour the same documented
+  contracts (for example `receive` returns 0 only when the peer closed).
+- **Interface segregation.** The session sees only `PeerLink` (send,
+  disconnect); the loop sees only `PeerServer` (pump, closeAll); the worker sees
+  only `Connection`. `TcpPeerServer` implements both server-side interfaces.
+- **Dependency inversion.** `ControllerSession`, `Controller` and `Worker` depend
+  on those interfaces and on an injected clock; only `src/net/` and the two
+  `main` functions know about POSIX sockets.
+
+Failures are handled in `TileScheduler`, which has no I/O and reads no clock:
 
 - a worker that disconnects gives its tile back;
 - a tile not returned within the job timeout is given to another worker and
@@ -65,7 +83,9 @@ Proposed.
   wire, which the savers would clamp anyway.
 - Naming scenes keeps messages small but means a worker built by another group
   cannot render our `demo` scene unless the client's protocol sends scenes.
-- The POSIX socket code builds in the dev container (Linux), not with MSVC.
+- Only `src/net/` uses POSIX sockets; it builds in the dev container (Linux).
+  The rest, and its tests, also build on Windows.
+- More small classes and interfaces than a single controller file would need.
 - `make build` stays a Debug build (ADR 0004); a Release worker would render
   much faster and is worth a follow-up ADR.
 

@@ -1,13 +1,14 @@
 #include "distributed/tile_scheduler.h"
 
+#include "distributed/tile_result.h"
+
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
 
 TileScheduler::TileScheduler(std::string scene, int width, int height, int tileSize,
                              Clock::duration timeout)
-    : _scene(std::move(scene)), _timeout(timeout), _remaining(0),
-      _image(std::max(width, 1), std::max(height, 1)) {
+    : _scene(std::move(scene)), _timeout(timeout), _remaining(0) {
     if (width < 1 || height < 1 || tileSize < 1) {
         throw std::invalid_argument("Image and tile sizes must be at least 1");
     }
@@ -75,10 +76,10 @@ std::optional<JobMessage> TileScheduler::assign(WorkerId worker, Clock::time_poi
     return _jobs[*best];
 }
 
-bool TileScheduler::accept(WorkerId worker, const ResultMessage& result) {
+TileScheduler::Verdict TileScheduler::accept(WorkerId worker, const ResultMessage& result) {
     const auto found = _assignments.find(worker);
     if (found == _assignments.end()) {
-        return false;
+        return Verdict::Rejected;
     }
     const int job = found->second.job;
     _assignments.erase(found);
@@ -86,20 +87,14 @@ bool TileScheduler::accept(WorkerId worker, const ResultMessage& result) {
     if (result.id != job || result.width != expected.width ||
         result.height != expected.height || !intact(result)) {
         requeue(job);
-        return false;
+        return Verdict::Rejected;
     }
     if (_done[job]) {
-        return true;
-    }
-    const Image tile = fromRgb8(result.pixels, result.width, result.height);
-    for (int row = 0; row < tile.height(); ++row) {
-        for (int column = 0; column < tile.width(); ++column) {
-            _image.setPixel(expected.x + column, expected.y + row, tile.pixel(column, row));
-        }
+        return Verdict::AlreadyDone;
     }
     _done[job] = true;
     --_remaining;
-    return true;
+    return Verdict::Accepted;
 }
 
 void TileScheduler::release(WorkerId worker) {

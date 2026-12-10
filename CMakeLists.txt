@@ -33,7 +33,8 @@ endif()
 add_library(raytracer_distributed
     src/distributed/checksum.cpp src/distributed/pixel_codec.cpp src/distributed/tile_result.cpp
     src/distributed/protocol.cpp src/distributed/message_reader.cpp
-    src/distributed/tile_scheduler.cpp src/distributed/job_renderer.cpp)
+    src/distributed/tile_scheduler.cpp src/distributed/tile_canvas.cpp src/distributed/job_renderer.cpp
+    src/distributed/controller_session.cpp src/distributed/controller.cpp src/distributed/worker.cpp)
 target_link_libraries(raytracer_distributed PUBLIC raytracer_core)
 if(MSVC)
     target_compile_options(raytracer_distributed PRIVATE /W4)
@@ -41,7 +42,7 @@ else()
     target_compile_options(raytracer_distributed PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 if(NOT WIN32)
-    add_library(raytracer_farm src/net/tcp.cpp src/distributed/controller.cpp src/distributed/worker.cpp)
+    add_library(raytracer_farm src/net/tcp.cpp src/net/tcp_peer_server.cpp)
     target_include_directories(raytracer_farm PUBLIC src)
     target_link_libraries(raytracer_farm PUBLIC raytracer_distributed)
     target_compile_options(raytracer_farm PRIVATE -Wall -Wextra -Wpedantic)
