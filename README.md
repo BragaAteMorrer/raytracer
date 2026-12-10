@@ -39,3 +39,25 @@ See ADRs 0010 and 0011 for the proposed decisions.
 `ObjMeshLoader` reads Wavefront OBJ through the `MeshLoader` interface; a new format would be a new loader class. Only `v` and `f` lines are used, and faces with more than three vertices are split into triangles.
 
 `assets/suzanne.obj` is Suzanne, the monkey head built into Blender (Add → Mesh → Monkey), exported with File → Export → Wavefront (.obj) with "Triangulated Mesh" on and materials off. It was generated with Blender 5.3.0 (507 vertices, 967 triangles), not hand-written; review its reuse with the course instructor like the other recovered content. `make run` needs it: the demo scene (`src/scenes/demo_scene.cpp`) loads two monkeys from it and renders at 1920×1080.
+
+## M3 distributed renderer (draft)
+
+The M3 branch adds the client JSON scene format, directional lighting, additive reflection, tile rendering, TCP worker/controller and execution reports. Earlier local demo features remain available.
+
+Build in the provided dev container with `make build`; the build type defaults to Release (override `BUILD_TYPE=Debug`). Run `make test` for unit, framing, scheduler and independent TCP peer tests. Native builds also require nlohmann-json3-dev, libssl-dev and Python 3 for integration tests.
+
+```sh
+make controller SCENE=/path/to/set.json PORT=24600
+make worker CONTROLLER=127.0.0.1:24600 GROUP=raytracer LOGIN=alice
+```
+
+Start the worker before or after the controller. A worker remains alive and reconnects after each run. The controller alone reads scene/model files and writes `runs/<timestamp>/image.png` and `report.json`. These commands do not build or download anything.
+
+Use the client fixture for local comparison:
+
+```sh
+./build/rfc_render /path/to/client/set-1/set.json result.png
+./build/rfc_compare /path/to/client/set-1/set.png result.png
+```
+
+The comparator reports metrics and supports `--exact` for hand-computed flat scenes; it does not invent the still-pending RFC 07 thresholds. See [M3 RFC status](docs/m3-rfc-status.md) for known gaps. AI-assisted implementation, review and final interoperability testing required.

@@ -3,6 +3,7 @@
 #include "report/run_report.h"
 #include "scheduler/scheduler.h"
 #include <atomic>
+#include <algorithm>
 #include <csignal>
 #include <iostream>
 #include <thread>
@@ -116,9 +117,9 @@ int main(int argc,char** argv) {
         Scheduler scheduler(width,height,run.start);
         run.loadMs=scheduler.elapsed();
         long long renderMs=0;
+        std::vector<Session> sessions;
         try {
             auto listener=network::listenOn(port);
-            std::vector<Session> sessions;
             while(!stopped.load()&&!scheduler.complete()) {
                 auto socket=network::acceptOne(listener,100ms);
                 if(socket) {
@@ -131,12 +132,12 @@ int main(int argc,char** argv) {
             }
             listener.close();
             renderMs=scheduler.elapsed()-run.loadMs;
-            sessions.clear(); // Join all sessions before writing a consistent report.
         } catch(const std::exception& e) {
             stopped.store(true);
             std::cerr<<"controller: "<<e.what()<<std::endl;
             renderMs=scheduler.elapsed()-run.loadMs;
         }
+        sessions.clear(); // Join all sessions, including after an accept/listen error.
         finishRun(run,bundle,argv[1],width,height,scheduler,renderMs);
         return scheduler.complete()?0:1;
     } catch(const std::exception& e){std::cerr<<e.what()<<std::endl;return 1;}
